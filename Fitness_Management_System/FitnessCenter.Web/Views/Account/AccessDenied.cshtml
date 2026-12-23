@@ -1,0 +1,76 @@
+@{
+    Layout = null;
+    var userRole = ViewBag.UserRole as string;
+    var dashboardUrl = userRole == "Admin" ? "/Admin/Dashboard" : "/Member/Dashboard";
+    var dashboardText = userRole == "Admin" ? "Admin Panel" : "Dashboard";
+}
+<!DOCTYPE html>
+<html class="light" lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Erişim Engellendi - Fitness Center</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f57e00",
+                        "background-light": "#f8f7f5",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background-light font-display min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full text-center">
+        <!-- Icon -->
+        <div class="mx-auto w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mb-6">
+            <span class="material-symbols-outlined text-red-500 text-5xl">block</span>
+        </div>
+        
+        <!-- Title -->
+        <h1 class="text-3xl font-bold text-gray-900 mb-3">Erişim Engellendi</h1>
+        
+        <!-- Description -->
+        <p class="text-gray-600 mb-8">
+            Bu sayfaya erişim yetkiniz bulunmamaktadır. 
+            Lütfen yetkiniz dahilindeki sayfalara erişmeyi deneyin.
+        </p>
+        
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            @if (!string.IsNullOrEmpty(userRole))
+            {
+                <a href="@dashboardUrl" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-xl font-bold transition-colors shadow-lg shadow-primary/20">
+                    <span class="material-symbols-outlined">dashboard</span>
+                    @dashboardText'a Dön
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-xl font-bold transition-colors shadow-lg shadow-primary/20">
+                    <span class="material-symbols-outlined">login</span>
+                    Giriş Yap
+                </a>
+            }
+            <a asp-controller="Home" asp-action="Index" class="inline-flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-xl font-medium transition-colors border border-gray-200">
+                <span class="material-symbols-outlined">home</span>
+                Ana Sayfa
+            </a>
+        </div>
+        
+        <!-- Error Code -->
+        <p class="text-gray-400 text-sm mt-8">Hata Kodu: 403 - Forbidden</p>
+    </div>
+</body>
+</html>

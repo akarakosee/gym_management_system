@@ -1,0 +1,331 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Randevu Detayı";
+    ViewData["Subtitle"] = "Randevu bilgileri ve işlemleri";
+    
+    var appointment = ViewBag.Appointment as FitnessCenter.Web.Models.AppointmentModel;
+    
+    var isPending = appointment?.Status == "Pending";
+    var isApproved = appointment?.Status == "Approved";
+    var isCompleted = appointment?.Status == "Completed";
+    var isCancelled = appointment?.Status == "Cancelled" || appointment?.Status == "Rejected";
+    
+    // Status Türkçe çeviri helper
+    string GetStatusTr(string status) => status switch {
+        "Pending" => "Beklemede",
+        "Approved" => "Onaylı",
+        "Cancelled" => "İptal",
+        "Rejected" => "Reddedildi",
+        "Completed" => "Tamamlandı",
+        _ => status
+    };
+    
+    var statusBadgeClass = isPending ? "bg-yellow-50 border-yellow-200" :
+                           isApproved ? "bg-green-50 border-green-200" :
+                           isCompleted ? "bg-blue-50 border-blue-200" :
+                           "bg-red-50 border-red-200";
+    
+    var statusIconClass = isPending ? "text-yellow-600" :
+                          isApproved ? "text-green-600" :
+                          isCompleted ? "text-blue-600" :
+                          "text-red-600";
+    
+    var statusTextClass = isPending ? "text-yellow-700" :
+                          isApproved ? "text-green-700" :
+                          isCompleted ? "text-blue-700" :
+                          "text-red-700";
+    
+    var statusIcon = isPending ? "schedule" :
+                     isApproved ? "check_circle" :
+                     isCompleted ? "task_alt" :
+                     "cancel";
+    
+    var dateDisplay = appointment?.Date ?? "";
+    if (DateTime.TryParse(appointment?.Date, out var parsedDate))
+    {
+        dateDisplay = parsedDate.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+    }
+    
+    var memberInitials = "";
+    if (!string.IsNullOrEmpty(appointment?.MemberName))
+    {
+        var parts = appointment.MemberName.Split(' ');
+        memberInitials = parts.Length >= 2 
+            ? parts[0].Substring(0, 1).ToUpper() + parts[^1].Substring(0, 1).ToUpper()
+            : appointment.MemberName.Substring(0, Math.Min(2, appointment.MemberName.Length)).ToUpper();
+    }
+    
+    var trainerInitials = "";
+    if (!string.IsNullOrEmpty(appointment?.TrainerName))
+    {
+        var parts = appointment.TrainerName.Split(' ');
+        trainerInitials = parts.Length >= 2 
+            ? parts[0].Substring(0, 1).ToUpper() + parts[^1].Substring(0, 1).ToUpper()
+            : appointment.TrainerName.Substring(0, Math.Min(2, appointment.TrainerName.Length)).ToUpper();
+    }
+}
+
+@if (appointment == null)
+{
+    <div class="flex flex-col items-center justify-center py-20">
+        <span class="material-symbols-outlined text-6xl text-gray-300 mb-4">event_busy</span>
+        <h2 class="text-xl font-bold text-gray-900 mb-2">Randevu Bulunamadı</h2>
+        <p class="text-gray-500 mb-6">Aradığınız randevu mevcut değil veya silinmiş olabilir.</p>
+        <a asp-controller="Admin" asp-action="Appointments" class="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors">
+            Randevulara Dön
+        </a>
+    </div>
+}
+else
+{
+    var returnTo = ViewBag.ReturnTo as string;
+    var memberId = ViewBag.MemberId as int?;
+<div class="flex flex-col gap-6">
+    <!-- Page Header with Back Button -->
+    <div class="flex items-center gap-4">
+        @if (returnTo == "member" && !string.IsNullOrEmpty(appointment.MemberEmail)) {
+            <a asp-controller="Admin" asp-action="MemberDetail" asp-route-email="@appointment.MemberEmail" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </a>
+        } else {
+            <a asp-controller="Admin" asp-action="Appointments" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </a>
+        }
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Randevu Detayı</h1>
+            <p class="text-gray-500 text-sm">Randevu #@appointment.Id</p>
+        </div>
+    </div>
+    
+    <!-- Main Detail Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-7 flex flex-col gap-8">
+        <!-- 1. Appointment Header Section -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-6">
+            <div class="flex flex-col gap-1">
+                <span class="text-sm font-medium text-gray-500 uppercase tracking-wide">Hizmet</span>
+                <h2 class="text-2xl font-bold text-gray-900">@appointment.Service</h2>
+            </div>
+            <div class="flex items-center">
+                <!-- Status Badge -->
+                <div class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 border @statusBadgeClass">
+                    <span class="material-symbols-outlined @statusIconClass text-[18px]">@statusIcon</span>
+                    <span class="text-sm font-bold @statusTextClass">@GetStatusTr(appointment.Status)</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 2. Info Grid Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Date -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-gray-500">
+                    <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+                    <span class="text-sm font-medium">Tarih</span>
+                </div>
+                <p class="text-lg font-semibold text-gray-900 pl-7">@dateDisplay</p>
+            </div>
+            <!-- Time -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-gray-500">
+                    <span class="material-symbols-outlined text-[20px]">schedule</span>
+                    <span class="text-sm font-medium">Saat</span>
+                </div>
+                <p class="text-lg font-semibold text-gray-900 pl-7">@appointment.StartTime - @appointment.EndTime</p>
+            </div>
+            <!-- Duration -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-gray-500">
+                    <span class="material-symbols-outlined text-[20px]">timer</span>
+                    <span class="text-sm font-medium">Süre</span>
+                </div>
+                <p class="text-lg font-semibold text-gray-900 pl-7">@appointment.Duration Dakika</p>
+            </div>
+        </div>
+        
+        <div class="border-t border-gray-100"></div>
+        
+        <!-- 3. Member Info Section -->
+        <div class="flex flex-col gap-4">
+            <h3 class="text-base font-bold text-gray-900">Üye Bilgileri</h3>
+            <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl">
+                <div class="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xl font-bold flex-shrink-0">@memberInitials</div>
+                <div class="flex flex-col flex-1 gap-1">
+                    <p class="text-lg font-bold text-gray-900 leading-tight">@appointment.MemberName</p>
+                    <p class="text-sm text-gray-500">@appointment.MemberEmail</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="border-t border-gray-100"></div>
+        
+        <!-- 4. Trainer Info Section -->
+        <div class="flex flex-col gap-4">
+            <h3 class="text-base font-bold text-gray-900">Eğitmen Bilgileri</h3>
+            <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl">
+                <div class="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-xl font-bold flex-shrink-0">@trainerInitials</div>
+                <div class="flex flex-col flex-1 gap-1">
+                    <p class="text-lg font-bold text-gray-900 leading-tight">@appointment.TrainerName</p>
+                </div>
+                <a asp-controller="Admin" asp-action="TrainerDetail" asp-route-id="@appointment.TrainerId" class="p-2 text-gray-400 hover:text-primary transition-colors bg-white rounded-full shadow-sm border border-gray-200">
+                    <span class="material-symbols-outlined text-[20px]">visibility</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="border-t border-gray-100"></div>
+        
+        <!-- 5. Actions Footer -->
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-2">
+            @if (isPending)
+            {
+                <div class="flex items-center gap-2 text-sm text-gray-500 bg-yellow-50 px-3 py-2 rounded-lg border border-yellow-200 w-full sm:w-auto">
+                    <span class="material-symbols-outlined text-yellow-600 text-[18px]">info</span>
+                    <span class="flex-1">Bu randevu onay bekliyor. Onaylayabilir veya reddedebilirsiniz.</span>
+                </div>
+                <div class="flex gap-3 w-full sm:w-auto">
+                    <button type="button" onclick="showApproveModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl h-12 px-6 bg-green-50 hover:bg-green-100 text-green-600 border border-green-200 transition-all font-bold text-sm">
+                        <span class="material-symbols-outlined text-[20px]">check</span>
+                        <span>Onayla</span>
+                    </button>
+                    <button type="button" onclick="showRejectModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl h-12 px-6 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-all font-bold text-sm">
+                        <span class="material-symbols-outlined text-[20px]">close</span>
+                        <span>Reddet</span>
+                    </button>
+                </div>
+            }
+            else if (isApproved)
+            {
+                <div class="flex items-center gap-2 text-sm text-gray-500 bg-primary/5 px-3 py-2 rounded-lg border border-primary/10 w-full sm:w-auto">
+                    <span class="material-symbols-outlined text-primary text-[18px]">info</span>
+                    <span class="flex-1">İptal işlemi randevudan 24 saat öncesine kadar yapılabilir.</span>
+                </div>
+                <div class="flex gap-3 w-full sm:w-auto">
+                    <button type="button" onclick="showCancelModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl h-12 px-6 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-all font-bold text-sm">
+                        <span class="material-symbols-outlined text-[20px]">cancel</span>
+                        <span>İptal Et</span>
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="flex items-center gap-2 text-sm text-gray-500 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200 w-full sm:w-auto">
+                    <span class="material-symbols-outlined text-gray-400 text-[18px]">info</span>
+                    <span class="flex-1">Bu randevu için yapılabilecek işlem bulunmuyor.</span>
+                </div>
+                <div></div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Approve Modal -->
+<div id="approveModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu Onaylansın mı?</h3>
+                <p class="text-gray-500">Bu randevuyu onaylamak istediğinize emin misiniz?</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="ApproveAppointment" asp-route-id="@appointment.Id" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors">
+                        Evet, Onayla
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">block</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu Reddedilsin mi?</h3>
+                <p class="text-gray-500">Bu randevuyu reddetmek istediğinize emin misiniz? Bu işlem geri alınamaz.</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="RejectAppointment" asp-route-id="@appointment.Id" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, Reddet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Modal -->
+<div id="cancelModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">warning</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu İptal Edilsin mi?</h3>
+                <p class="text-gray-500">Bu randevuyu iptal etmek istediğinize emin misiniz?</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="CancelAppointment" asp-route-id="@appointment.Id" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, İptal Et
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function showApproveModal() {
+        document.getElementById('approveModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function showRejectModal() {
+        document.getElementById('rejectModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function showCancelModal() {
+        document.getElementById('cancelModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeModals() {
+        document.getElementById('approveModal').classList.add('hidden');
+        document.getElementById('rejectModal').classList.add('hidden');
+        document.getElementById('cancelModal').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeModals();
+        }
+    });
+</script>
+}
+}

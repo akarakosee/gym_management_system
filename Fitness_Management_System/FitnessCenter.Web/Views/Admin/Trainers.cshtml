@@ -1,0 +1,323 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Antrenör Yönetimi";
+    ViewData["Subtitle"] = "Eğitmen kadrosunu ve çalışma saatlerini düzenleyin.";
+    
+    var trainers = ViewBag.Trainers as List<FitnessCenter.Web.Models.TrainerModel> ?? new List<FitnessCenter.Web.Models.TrainerModel>();
+    var colors = new[] { "primary", "pink", "green", "purple", "orange", "teal", "blue" };
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Heading -->
+    <div class="flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Antrenör Yönetimi</h1>
+            <p class="text-gray-500 mt-1">Eğitmen kadrosunu ve çalışma saatlerini düzenleyin.</p>
+        </div>
+        <button onclick="showCreateModal()" class="flex items-center justify-center gap-2 rounded-xl h-12 px-6 bg-primary hover:bg-primary/90 text-white text-sm font-bold shadow-lg shadow-primary/20 transition-all">
+            <span class="material-symbols-outlined text-xl">add</span>
+            <span>Yeni Antrenör Ekle</span>
+        </button>
+    </div>
+    
+    <!-- Split Layout -->
+    <div class="flex flex-col xl:flex-row gap-6 min-h-[600px]">
+        <!-- LEFT PANE: Table & Filters -->
+        <div class="flex-1 flex flex-col gap-4 min-w-0">
+            <!-- Filters Bar -->
+            <div class="flex flex-col md:flex-row gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                <div class="flex-1 relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
+                    <input class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-lg text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-primary/50" placeholder="İsim, e-posta veya ID ara..." type="text"/>
+                </div>
+                <div class="w-full md:w-48 relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">filter_list</span>
+                    <select class="w-full pl-10 pr-8 py-2.5 bg-gray-50 border-none rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-primary/50 appearance-none cursor-pointer">
+                        <option value="">Tüm Uzmanlıklar</option>
+                        <option value="fitness">Fitness</option>
+                        <option value="yoga">Yoga</option>
+                        <option value="pilates">Pilates</option>
+                    </select>
+                    <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-sm">expand_more</span>
+                </div>
+                <div class="flex bg-gray-100 p-1 rounded-lg w-full md:w-auto self-start">
+                    <button class="flex-1 md:flex-none px-4 py-1.5 rounded bg-white text-gray-900 text-sm font-medium shadow-sm transition-all">Aktif</button>
+                    <button class="flex-1 md:flex-none px-4 py-1.5 rounded text-gray-500 hover:text-gray-900 text-sm font-medium transition-all">Pasif</button>
+                </div>
+            </div>
+            
+            <!-- Table Container -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex-1 flex flex-col">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200">
+                                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Antrenör</th>
+                                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Uzmanlık</th>
+                                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Durum</th>
+                                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 text-right">Aksiyon</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            @if (trainers.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="py-10 text-center text-gray-500">
+                                        <span class="material-symbols-outlined text-5xl text-gray-300 block mb-2">person_off</span>
+                                        Henüz antrenör bulunmuyor.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                var colorIndex = 0;
+                                @foreach (var trainer in trainers)
+                                {
+                                    var color = colors[colorIndex % colors.Length];
+                                    var initials = trainer.Name.Length >= 2 
+                                        ? trainer.Name.Substring(0, 1).ToUpper() + (trainer.Name.Contains(" ") 
+                                            ? trainer.Name.Split(' ').Last().Substring(0, 1).ToUpper() 
+                                            : trainer.Name.Substring(1, 1).ToUpper())
+                                        : trainer.Name.Substring(0, 1).ToUpper();
+                                    var specialties = trainer.Specialties ?? new List<string>();
+                                    var isActive = trainer.Status == "Aktif";
+                                    
+                                    <tr class="hover:bg-gray-50 cursor-pointer transition-colors group">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center gap-3">
+                                                <div class="size-10 rounded-full bg-@(color)/10 text-@(color == "primary" ? "primary" : color + "-600") flex items-center justify-center text-xs font-bold border border-@(color == "primary" ? "primary" : color)-200 shrink-0">@initials</div>
+                                                <div>
+                                                    <div class="font-bold text-gray-900">@trainer.Name</div>
+                                                    <div class="text-xs text-gray-500">ID: #TR-@trainer.Id.ToString("D3")</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex gap-1 flex-wrap max-w-[200px]">
+                                                @foreach (var specialty in specialties)
+                                                {
+                                                    var badgeColor = specialty switch {
+                                                        "Yoga" => "orange",
+                                                        "Meditasyon" => "teal",
+                                                        "Fitness" => "primary",
+                                                        "Pilates" => "purple",
+                                                        "Pilates Reformer" => "pink",
+                                                        _ => "gray"
+                                                    };
+                                                    <span class="px-2 py-1 rounded bg-@(badgeColor == "primary" ? "primary/10" : badgeColor + "-100") text-@(badgeColor == "primary" ? "primary" : badgeColor + "-700") text-xs font-medium">@specialty</span>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            @if (isActive)
+                                            {
+                                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-green-200 bg-green-50 text-green-700 text-xs font-bold">
+                                                    <span class="size-1.5 rounded-full bg-green-500"></span>
+                                                    Aktif
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gray-200 bg-gray-50 text-gray-500 text-xs font-bold">
+                                                    <span class="size-1.5 rounded-full bg-gray-400"></span>
+                                                    Pasif
+                                                </div>
+                                            }
+                                        </td>
+                                        <td class="px-6 py-4 text-right">
+                                            <div class="flex items-center justify-end gap-1.5">
+                                                <!-- 👁️ View -->
+                                                <a asp-controller="Admin" asp-action="TrainerDetail" asp-route-id="@trainer.Id" class="size-8 flex items-center justify-center rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors" title="Detay">
+                                                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                                                </a>
+                                                <!-- ✏️ Edit -->
+                                                <a asp-controller="Admin" asp-action="TrainerDetail" asp-route-id="@trainer.Id" class="size-8 flex items-center justify-center rounded-lg bg-yellow-50 text-yellow-600 hover:bg-yellow-100 transition-colors" title="Düzenle">
+                                                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                                                </a>
+                                                <!-- 🗑️ Delete -->
+                                                <button type="button" onclick="showDeleteModal(@trainer.Id, '@trainer.Name.Replace("'", "\\'")')" class="size-8 flex items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Sil">
+                                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    colorIndex++;
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="mt-auto border-t border-gray-200 p-4 flex items-center justify-between">
+                    <span class="text-sm text-gray-500">@trainers.Count antrenör gösteriliyor</span>
+                    <div class="flex gap-2">
+                        <button class="size-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-50">
+                            <span class="material-symbols-outlined text-sm">chevron_left</span>
+                        </button>
+                        <button class="size-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-gray-50">
+                            <span class="material-symbols-outlined text-sm">chevron_right</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Trainer Modal -->
+<div id="createModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeCreateModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">person_add</span>
+                    Yeni Antrenör Ekle
+                </h3>
+            </div>
+            <form method="post" action="/Admin/CreateTrainer">
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Ad Soyad <span class="text-red-500">*</span></label>
+                        <input type="text" name="Name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required placeholder="Örn: Ayşe Yılmaz" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">E-posta <span class="text-red-500">*</span></label>
+                        <input type="email" name="Email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required placeholder="Örn: ayse@gym.com" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Telefon <span class="text-red-500">*</span></label>
+                            <input type="tel" id="phoneInput" name="Phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required placeholder="0555 123 45 67" maxlength="14" oninput="formatTurkishPhone(this)" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Acil Telefon</label>
+                            <input type="tel" id="emergencyPhoneInput" name="EmergencyPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" placeholder="0555 123 45 67" maxlength="14" oninput="formatTurkishPhone(this)" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Uzmanlık Alanları <span class="text-red-500">*</span></label>
+                        <div class="flex flex-wrap gap-2">
+                            <label class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
+                                <input type="checkbox" name="Specialties" value="Fitness" class="rounded text-primary focus:ring-primary" />
+                                <span class="text-sm">Fitness</span>
+                            </label>
+                            <label class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
+                                <input type="checkbox" name="Specialties" value="Yoga" class="rounded text-primary focus:ring-primary" />
+                                <span class="text-sm">Yoga</span>
+                            </label>
+                            <label class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
+                                <input type="checkbox" name="Specialties" value="Pilates" class="rounded text-primary focus:ring-primary" />
+                                <span class="text-sm">Pilates</span>
+                            </label>
+                            <label class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
+                                <input type="checkbox" name="Specialties" value="Pilates Reformer" class="rounded text-primary focus:ring-primary" />
+                                <span class="text-sm">Pilates Reformer</span>
+                            </label>
+                            <label class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
+                                <input type="checkbox" name="Specialties" value="Meditasyon" class="rounded text-primary focus:ring-primary" />
+                                <span class="text-sm">Meditasyon</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Durum</label>
+                        <select name="Status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
+                            <option value="Aktif" selected>Aktif</option>
+                            <option value="Pasif">Pasif</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="px-6 pb-6 flex gap-3">
+                    <button type="button" onclick="closeCreateModal()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                        İptal
+                    </button>
+                    <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-primary text-white font-semibold hover:bg-primary/90 transition-colors">
+                        Oluştur
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">warning</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Antrenör Silinsin mi?</h3>
+                <p id="deleteModalMessage" class="text-gray-500">Bu antrenörü silmek istediğinize emin misiniz?</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form id="deleteForm" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function showCreateModal() {
+        const modal = document.getElementById('createModal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeCreateModal() {
+        const modal = document.getElementById('createModal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function showDeleteModal(trainerId, trainerName) {
+        const modal = document.getElementById('deleteModal');
+        const message = document.getElementById('deleteModalMessage');
+        const form = document.getElementById('deleteForm');
+        
+        message.innerHTML = `<strong>${trainerName}</strong> adlı antrenörü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`;
+        form.action = `/Admin/DeleteTrainer/${trainerId}`;
+        
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeDeleteModal() {
+        const modal = document.getElementById('deleteModal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeCreateModal();
+            closeDeleteModal();
+        }
+    });
+
+    // Turkish phone number formatting (0XXX XXX XX XX)
+    function formatTurkishPhone(input) {
+        var value = input.value.replace(/\D/g, '');
+        if (value.length > 11) value = value.substring(0, 11);
+        
+        var formatted = '';
+        if (value.length > 0) formatted = value.substring(0, Math.min(4, value.length));
+        if (value.length > 4) formatted += ' ' + value.substring(4, Math.min(7, value.length));
+        if (value.length > 7) formatted += ' ' + value.substring(7, Math.min(9, value.length));
+        if (value.length > 9) formatted += ' ' + value.substring(9, 11);
+        
+        input.value = formatted;
+    }
+</script>
+}

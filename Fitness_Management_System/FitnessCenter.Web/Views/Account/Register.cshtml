@@ -1,0 +1,153 @@
+@model RegisterViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html class="light" lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Kayıt Ol - Fitness Center</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f57e00",
+                        "primary-hover": "#d66e00",
+                        "background-light": "#f8f7f5",
+                        "background-dark": "#23190f",
+                        "sidebar-dark": "#0D1B2A",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "sans": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: { "DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+    </style>
+</head>
+<body class="bg-background-light min-h-screen flex items-center justify-center p-4 font-sans">
+    <div class="w-full max-w-[420px] bg-white rounded-2xl shadow-lg p-8 flex flex-col gap-6 border border-gray-100">
+        <!-- Logo -->
+        <div class="flex items-center justify-center gap-2">
+            <div class="bg-primary/10 p-2 rounded-lg">
+                <span class="material-symbols-outlined text-primary text-3xl">fitness_center</span>
+            </div>
+            <span class="text-xl font-bold text-gray-900">GymFit</span>
+        </div>
+        
+        <!-- Header Section -->
+        <div class="flex flex-col items-center gap-2 text-center">
+            <h1 class="text-gray-900 text-3xl font-bold leading-tight tracking-tight">Kayıt Ol</h1>
+            <p class="text-gray-500 text-sm">Fitness yolculuğunuza başlayın</p>
+        </div>
+        
+        <!-- Error Messages -->
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.Any())
+        {
+            <div class="rounded-xl border-l-4 border-red-500 bg-red-50 p-4">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <span class="material-symbols-outlined text-red-500 text-xl">error</span>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-bold text-red-800">Kayıt Başarısız</h3>
+                        <div class="mt-1 text-sm text-red-700">
+                            <p>@(ViewData.ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage ?? "Lütfen bilgilerinizi kontrol edin.")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        
+        <!-- Form Section -->
+        <form asp-controller="Account" asp-action="Register" method="post" class="flex flex-col gap-5">
+            <!-- Name Input -->
+            <div class="flex flex-col gap-2">
+                <label class="text-gray-900 text-sm font-semibold" for="Name">Ad Soyad</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined text-lg">person</span>
+                    <input asp-for="Name" 
+                           class="w-full h-12 rounded-xl border border-gray-200 bg-gray-50 pl-12 pr-4 text-base text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" 
+                           id="Name" 
+                           placeholder="Adınız Soyadınız" 
+                           type="text"/>
+                </div>
+                <span asp-validation-for="Name" class="text-red-500 text-xs"></span>
+            </div>
+            
+            <!-- Email Input -->
+            <div class="flex flex-col gap-2">
+                <label class="text-gray-900 text-sm font-semibold" for="Email">E-posta</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined text-lg">mail</span>
+                    <input asp-for="Email" 
+                           class="w-full h-12 rounded-xl border border-gray-200 bg-gray-50 pl-12 pr-4 text-base text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" 
+                           id="Email" 
+                           placeholder="ornek@email.com" 
+                           type="email"/>
+                </div>
+                <span asp-validation-for="Email" class="text-red-500 text-xs"></span>
+            </div>
+            
+            <!-- Password Input -->
+            <div class="flex flex-col gap-2">
+                <label class="text-gray-900 text-sm font-semibold" for="Password">Şifre</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined text-lg">lock</span>
+                    <input asp-for="Password" 
+                           class="w-full h-12 rounded-xl border border-gray-200 bg-gray-50 pl-12 pr-4 text-base text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" 
+                           id="Password" 
+                           placeholder="••••••••" 
+                           type="password"/>
+                </div>
+                <span asp-validation-for="Password" class="text-red-500 text-xs"></span>
+            </div>
+            
+            <!-- Confirm Password Input -->
+            <div class="flex flex-col gap-2">
+                <label class="text-gray-900 text-sm font-semibold" for="ConfirmPassword">Şifre Tekrar</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 material-symbols-outlined text-lg">lock</span>
+                    <input asp-for="ConfirmPassword" 
+                           class="w-full h-12 rounded-xl border border-gray-200 bg-gray-50 pl-12 pr-4 text-base text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all" 
+                           id="ConfirmPassword" 
+                           placeholder="••••••••" 
+                           type="password"/>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-red-500 text-xs"></span>
+            </div>
+            
+            <!-- Submit Button -->
+            <button class="w-full h-12 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2 mt-2" type="submit">
+                <span class="material-symbols-outlined text-lg">person_add</span>
+                Kayıt Ol
+            </button>
+        </form>
+        
+        <!-- Login Link -->
+        <div class="flex items-center justify-center gap-2 text-sm">
+            <span class="text-gray-500">Zaten hesabınız var mı?</span>
+            <a asp-controller="Account" asp-action="Login" class="text-primary hover:text-primary-hover font-semibold transition-colors">Giriş Yap</a>
+        </div>
+        
+        <!-- Back to Home -->
+        <a asp-controller="Home" asp-action="Index" class="flex items-center justify-center gap-1 text-sm text-gray-400 hover:text-gray-600 transition-colors">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Ana Sayfaya Dön
+        </a>
+    </div>
+</body>
+</html>

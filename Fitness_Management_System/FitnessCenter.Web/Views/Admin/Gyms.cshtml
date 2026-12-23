@@ -1,0 +1,246 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Spor Salonları";
+    ViewData["Subtitle"] = "Tesislerinizi yönetin ve düzenleyin";
+    
+    var gyms = ViewBag.Gyms as List<FitnessCenter.Web.Models.GymModel> ?? new List<FitnessCenter.Web.Models.GymModel>();
+    var successMessage = ViewBag.SuccessMessage as string;
+    var errorMessage = ViewBag.ErrorMessage as string;
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row flex-wrap justify-between items-start sm:items-center gap-4">
+        <div class="flex flex-col gap-1">
+            <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Spor Salonları</h1>
+            <p class="text-gray-500 text-base font-normal">Tesislerinizi yönetin ve düzenleyin</p>
+        </div>
+        <button onclick="openCreateModal()" class="flex items-center justify-center gap-2 rounded-xl h-11 px-5 bg-primary hover:bg-primary/90 text-white shadow-sm hover:shadow-md transition-all duration-200 font-bold text-sm">
+            <span class="material-symbols-outlined text-[20px]">add</span>
+            <span>Yeni Salon Ekle</span>
+        </button>
+    </div>
+    
+    <!-- Success/Error Messages -->
+    @if (!string.IsNullOrEmpty(successMessage)) {
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl flex items-center gap-2">
+            <span class="material-symbols-outlined">check_circle</span>
+            <span>@successMessage</span>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(errorMessage)) {
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2">
+            <span class="material-symbols-outlined">error</span>
+            <span>@errorMessage</span>
+        </div>
+    }
+    
+    <!-- Data Table -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[800px] text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 border-b border-gray-200">
+                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-gray-500">Salon Adı</th>
+                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-gray-500">Adres</th>
+                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-gray-500 text-center">Kapasite</th>
+                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-gray-500">Durum</th>
+                        <th class="py-4 px-6 text-xs font-bold uppercase tracking-wider text-gray-500 text-right">Aksiyonlar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (gyms.Count == 0) {
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                                <span class="material-symbols-outlined text-4xl mb-2 block">location_off</span>
+                                Henüz salon eklenmemiş.
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var gym in gyms) {
+                        <tr class="group hover:bg-gray-50 transition-colors">
+                            <td class="py-4 px-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="size-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                        <span class="material-symbols-outlined">fitness_center</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-bold text-gray-900">@gym.Name</span>
+                                        <span class="text-xs text-gray-500">@gym.Description</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <div class="flex items-center gap-1 text-sm text-gray-600">
+                                    <span class="material-symbols-outlined text-sm">location_on</span>
+                                    @gym.Address
+                                </div>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <span class="text-sm font-medium text-gray-900">@gym.Capacity kişi</span>
+                            </td>
+                            <td class="py-4 px-6">
+                                @if (gym.IsActive) {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-100 text-xs font-medium">
+                                        <span class="size-1.5 rounded-full bg-green-600"></span>
+                                        Aktif
+                                    </span>
+                                } else {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-xs font-medium">
+                                        <span class="size-1.5 rounded-full bg-gray-400"></span>
+                                        Pasif
+                                    </span>
+                                }
+                            </td>
+                            <td class="py-4 px-6 text-right">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a asp-action="GymDetail" asp-route-id="@gym.Id" class="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-all" title="Detay">
+                                        <span class="material-symbols-outlined text-[20px]">visibility</span>
+                                    </a>
+                                    <button onclick="openEditModal(@gym.Id, '@gym.Name', '@gym.Description', '@gym.Address', '@gym.Phone', @gym.Capacity, @gym.IsActive.ToString().ToLower())" class="p-2 text-gray-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-all" title="Düzenle">
+                                        <span class="material-symbols-outlined text-[20px]">edit</span>
+                                    </button>
+                                    <form asp-action="DeleteGym" method="post" class="inline" onsubmit="return confirm('Bu salonu silmek istediğinize emin misiniz?')">
+                                        <input type="hidden" name="id" value="@gym.Id" />
+                                        <button type="submit" class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title="Sil">
+                                            <span class="material-symbols-outlined text-[20px]">delete</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <!-- Footer -->
+        <div class="border-t border-gray-200 bg-white px-6 py-4">
+            <p class="text-sm text-gray-500">
+                Toplam <span class="font-bold text-gray-900">@gyms.Count</span> salon
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Create Modal -->
+<div id="createModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 transform transition-all">
+        <div class="p-6 border-b border-gray-100">
+            <h3 class="text-xl font-bold text-gray-900">Yeni Salon Ekle</h3>
+        </div>
+        <form asp-action="CreateGym" method="post">
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Salon Adı *</label>
+                    <input type="text" name="name" required class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary" placeholder="Salon A (Ana Salon)">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Açıklama</label>
+                    <input type="text" name="description" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary" placeholder="Kısa açıklama">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                    <input type="text" name="address" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary" placeholder="Merkez Mahallesi, Spor Caddesi No: 1">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Telefon</label>
+                        <input type="text" name="phone" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary" placeholder="0212 555 01 01">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kapasite</label>
+                        <input type="number" name="capacity" value="50" min="1" max="500" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" onclick="closeCreateModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium">İptal</button>
+                <button type="submit" class="px-6 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90">Ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 transform transition-all">
+        <div class="p-6 border-b border-gray-100">
+            <h3 class="text-xl font-bold text-gray-900">Salonu Düzenle</h3>
+        </div>
+        <form asp-action="UpdateGym" method="post">
+            <input type="hidden" name="id" id="editId">
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Salon Adı *</label>
+                    <input type="text" name="name" id="editName" required class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Açıklama</label>
+                    <input type="text" name="description" id="editDescription" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Adres</label>
+                    <input type="text" name="address" id="editAddress" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Telefon</label>
+                        <input type="text" name="phone" id="editPhone" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kapasite</label>
+                        <input type="number" name="capacity" id="editCapacity" min="1" max="500" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" name="isActive" id="editIsActive" value="true" class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                    <label for="editIsActive" class="text-sm font-medium text-gray-700">Aktif</label>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium">İptal</button>
+                <button type="submit" class="px-6 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openCreateModal() {
+    document.getElementById('createModal').classList.remove('hidden');
+    document.getElementById('createModal').classList.add('flex');
+}
+
+function closeCreateModal() {
+    document.getElementById('createModal').classList.add('hidden');
+    document.getElementById('createModal').classList.remove('flex');
+}
+
+function openEditModal(id, name, description, address, phone, capacity, isActive) {
+    document.getElementById('editId').value = id;
+    document.getElementById('editName').value = name;
+    document.getElementById('editDescription').value = description;
+    document.getElementById('editAddress').value = address;
+    document.getElementById('editPhone').value = phone;
+    document.getElementById('editCapacity').value = capacity;
+    document.getElementById('editIsActive').checked = isActive;
+    
+    document.getElementById('editModal').classList.remove('hidden');
+    document.getElementById('editModal').classList.add('flex');
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.add('hidden');
+    document.getElementById('editModal').classList.remove('flex');
+}
+
+// Close modal on backdrop click
+document.getElementById('createModal').addEventListener('click', function(e) {
+    if (e.target === this) closeCreateModal();
+});
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+});
+</script>
+}

@@ -1,0 +1,260 @@
+@model FitnessCenter.Web.Models.AppointmentModel
+@{
+    Layout = "~/Views/Shared/_MemberLayout.cshtml";
+    ViewData["Title"] = "Randevu Detayı";
+    ViewData["Subtitle"] = Model.Service + " - " + Model.TrainerName;
+    
+    var isCancelled = Model.Status == "Cancelled" || Model.Status == "Rejected";
+    var isCompleted = Model.Status == "Completed";
+    var isPending = Model.Status == "Pending";
+    var isActive = Model.Status == "Approved";
+    
+    // Status Türkçe çeviri helper
+    string GetStatusTr(string status) => status switch {
+        "Pending" => "Beklemede",
+        "Approved" => "Onaylı",
+        "Cancelled" => "İptal",
+        "Rejected" => "Reddedildi",
+        "Completed" => "Tamamlandı",
+        _ => status
+    };
+    
+    var statusBadgeClass = isCancelled ? "bg-red-100 text-red-700 border-red-300" :
+                           isCompleted ? "bg-blue-100 text-blue-700 border-blue-300" :
+                           isPending ? "bg-yellow-100 text-yellow-700 border-yellow-300" :
+                           "bg-green-100 text-green-700 border-green-300";
+    
+    var statusIcon = isCancelled ? "close" :
+                     isCompleted ? "check" :
+                     isPending ? "schedule" :
+                     "check_circle";
+    
+    var serviceIcon = Model.Service switch
+    {
+        "Yoga Seansı" => "self_improvement",
+        "Pilates Reformer" => "monitor_heart",
+        _ => "fitness_center"
+    };
+    
+    var serviceBgClass = Model.Service switch
+    {
+        "Yoga Seansı" => "bg-blue-50 text-blue-600",
+        "Pilates Reformer" => "bg-purple-50 text-purple-600",
+        _ => "bg-primary/10 text-primary"
+    };
+    
+    var dateDisplay = Model.Date;
+    if (DateTime.TryParse(Model.Date, out var parsedDate))
+    {
+        dateDisplay = parsedDate.ToString("dd MMMM yyyy, dddd", new System.Globalization.CultureInfo("tr-TR"));
+    }
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Back Button -->
+    <div>
+        <a asp-controller="Appointment" asp-action="MyAppointments" class="inline-flex items-center gap-2 text-gray-600 hover:text-primary transition-colors">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Randevularıma Dön
+        </a>
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Header -->
+        <div class="p-6 border-b border-gray-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="p-4 @serviceBgClass rounded-xl">
+                    <span class="material-symbols-outlined text-3xl">@serviceIcon</span>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">@Model.Service</h1>
+                    <p class="text-gray-500 mt-1">Randevu #@Model.Id</p>
+                </div>
+            </div>
+            <span class="inline-flex items-center gap-2 @statusBadgeClass px-4 py-2 rounded-full text-sm font-bold border">
+                <span class="material-symbols-outlined text-lg">@statusIcon</span>
+                @GetStatusTr(Model.Status)
+            </span>
+        </div>
+
+        <!-- Details Grid -->
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Date & Time -->
+            <div class="bg-gray-50 rounded-xl p-5">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2 bg-white rounded-lg shadow-sm">
+                        <span class="material-symbols-outlined text-primary">calendar_month</span>
+                    </div>
+                    <h3 class="font-bold text-gray-900">Tarih ve Saat</h3>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Tarih</span>
+                        <span class="font-semibold text-gray-900">@dateDisplay</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Başlangıç</span>
+                        <span class="font-semibold text-gray-900">@Model.StartTime</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Bitiş</span>
+                        <span class="font-semibold text-gray-900">@Model.EndTime</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Süre</span>
+                        <span class="font-semibold text-gray-900">@Model.Duration dakika</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trainer Info -->
+            <div class="bg-gray-50 rounded-xl p-5">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2 bg-white rounded-lg shadow-sm">
+                        <span class="material-symbols-outlined text-primary">person</span>
+                    </div>
+                    <h3 class="font-bold text-gray-900">Antrenör Bilgileri</h3>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span class="text-2xl font-bold text-primary">
+                            @(Model.TrainerName.Length >= 2 ? Model.TrainerName.Substring(0, 1).ToUpper() + Model.TrainerName.Split(' ').LastOrDefault()?.Substring(0, 1).ToUpper() : "?")
+                        </span>
+                    </div>
+                    <div>
+                        <p class="font-bold text-lg text-gray-900">@Model.TrainerName</p>
+                        <p class="text-gray-500">Profesyonel Antrenör</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Details -->
+            <div class="bg-gray-50 rounded-xl p-5">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2 bg-white rounded-lg shadow-sm">
+                        <span class="material-symbols-outlined text-primary">@serviceIcon</span>
+                    </div>
+                    <h3 class="font-bold text-gray-900">Hizmet Detayları</h3>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Hizmet</span>
+                        <span class="font-semibold text-gray-900">@Model.Service</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Süre</span>
+                        <span class="font-semibold text-gray-900">@Model.Duration dakika</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Member Info -->
+            <div class="bg-gray-50 rounded-xl p-5">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="p-2 bg-white rounded-lg shadow-sm">
+                        <span class="material-symbols-outlined text-primary">badge</span>
+                    </div>
+                    <h3 class="font-bold text-gray-900">Üye Bilgileri</h3>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">İsim</span>
+                        <span class="font-semibold text-gray-900">@Model.MemberName</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">E-posta</span>
+                        <span class="font-semibold text-gray-900">@Model.MemberEmail</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        @if (isActive || isPending)
+        {
+            <div class="p-6 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" onclick="openCancelModal()" class="px-6 py-3 rounded-xl border border-red-300 text-red-600 font-bold hover:bg-red-50 transition-colors flex items-center gap-2">
+                    <span class="material-symbols-outlined">cancel</span>
+                    Randevuyu İptal Et
+                </button>
+            </div>
+        }
+    </div>
+
+    <!-- Info Card -->
+    <div class="bg-blue-50 rounded-xl p-4 flex gap-3 items-start border border-blue-200">
+        <span class="material-symbols-outlined text-blue-600 mt-0.5">info</span>
+        <div class="text-sm text-blue-800">
+            <p class="font-semibold">Randevu Bilgilendirmesi</p>
+            <p class="mt-1">Randevunuza 24 saat kala ücretsiz iptal edebilirsiniz. Randevu saatinden 15 dakika önce spor salonunda olmanız önerilir.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div id="cancelModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all">
+        <div class="p-6 text-center">
+            <div class="w-16 h-16 mx-auto bg-red-100 rounded-full flex items-center justify-center mb-4">
+                <span class="material-symbols-outlined text-3xl text-red-500">cancel</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Randevuyu İptal Et</h3>
+            <p class="text-gray-500 mb-4">Bu randevuyu iptal etmek istediğinize emin misiniz?</p>
+            <div class="bg-gray-100 rounded-xl p-4 text-left mb-4">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="p-2 @serviceBgClass rounded-lg">
+                        <span class="material-symbols-outlined">@serviceIcon</span>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-900">@Model.Service</p>
+                        <p class="text-sm text-gray-500">@Model.TrainerName</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span class="material-symbols-outlined text-base">calendar_month</span>
+                    <span>@dateDisplay</span>
+                    <span class="mx-1">•</span>
+                    <span class="material-symbols-outlined text-base">schedule</span>
+                    <span>@Model.StartTime - @Model.EndTime</span>
+                </div>
+            </div>
+            <p class="text-sm text-red-600 font-medium">Bu işlem geri alınamaz!</p>
+        </div>
+        <div class="p-4 bg-gray-50 flex gap-3">
+            <button onclick="closeCancelModal()" 
+                    class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-100 transition-colors">
+                Vazgeç
+            </button>
+            <form asp-controller="Appointment" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="flex-1">
+                <button type="submit" 
+                        class="w-full px-4 py-3 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 transition-colors flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">delete</span>
+                    Evet, İptal Et
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openCancelModal() {
+        document.getElementById('cancelModal').classList.remove('hidden');
+    }
+    
+    function closeCancelModal() {
+        document.getElementById('cancelModal').classList.add('hidden');
+    }
+    
+    // Close on backdrop click
+    document.getElementById('cancelModal').addEventListener('click', function(e) {
+        if (e.target === this) closeCancelModal();
+    });
+    
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeCancelModal();
+    });
+</script>
+}

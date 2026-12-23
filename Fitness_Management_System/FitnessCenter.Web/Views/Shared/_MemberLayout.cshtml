@@ -1,0 +1,577 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html class="light" lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>@ViewData["Title"] - Fitness Center</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#f57e00",
+                        "primary-hover": "#d66e00",
+                        "sidebar-dark": "#0D1B2A",
+                        "sidebar-hover": "#1B2D42",
+                        "background-light": "#f8f7f5",
+                        "background-dark": "#23190f",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "sans": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem", 
+                        "lg": "0.75rem", 
+                        "xl": "1rem", 
+                        "2xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-background-light text-gray-900 antialiased min-h-screen flex overflow-hidden">
+    @{
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    }
+
+    <!-- Sidebar -->
+    <aside class="w-[240px] bg-sidebar-dark h-screen flex flex-col fixed left-0 top-0 z-50 shadow-xl transition-all duration-300">
+        <!-- Logo Area -->
+        <div class="p-6 flex items-center gap-3 border-b border-white/10">
+            <div class="bg-primary/20 p-2 rounded-lg">
+                <span class="material-symbols-outlined text-primary text-3xl">fitness_center</span>
+            </div>
+            <div>
+                <h1 class="text-white text-xl font-bold tracking-tight">GymFit</h1>
+                <p class="text-gray-400 text-xs font-normal">Üye Paneli</p>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 overflow-y-auto py-6 px-3 flex flex-col gap-2">
+            <a asp-controller="Member" asp-action="Dashboard" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentAction == "Dashboard" && currentController == "Member" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentAction == "Dashboard" && currentController == "Member") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentAction == "Dashboard" && currentController == "Member" ? "text-primary filled" : "group-hover:text-primary") transition-colors">dashboard</span>
+                <span class="font-medium">Dashboard</span>
+            </a>
+
+            <a asp-controller="Member" asp-action="Gyms" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentController == "Member" && currentAction == "Gyms" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentController == "Member" && currentAction == "Gyms") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentController == "Member" && currentAction == "Gyms" ? "text-primary filled" : "group-hover:text-primary") transition-colors">location_on</span>
+                <span class="font-medium">Şubelerimiz</span>
+            </a>
+
+            <a asp-controller="Appointment" asp-action="MyAppointments" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentController == "Appointment" && currentAction == "MyAppointments" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentController == "Appointment" && currentAction == "MyAppointments") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentController == "Appointment" && currentAction == "MyAppointments" ? "text-primary filled" : "group-hover:text-primary") transition-colors">calendar_month</span>
+                <span class="font-medium">Randevularım</span>
+            </a>
+
+            <a asp-controller="Appointment" asp-action="Create" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentController == "Appointment" && currentAction == "Create" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentController == "Appointment" && currentAction == "Create") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentController == "Appointment" && currentAction == "Create" ? "text-primary filled" : "group-hover:text-primary") transition-colors">add_circle</span>
+                <span class="font-medium">Randevu Al</span>
+            </a>
+
+            <a asp-controller="AI" asp-action="Recommendation" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentController == "AI" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentController == "AI") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentController == "AI" ? "text-primary filled" : "group-hover:text-primary") transition-colors">psychology</span>
+                <span class="font-medium">AI Öneri</span>
+                <span class="ml-auto bg-primary text-white text-[10px] px-1.5 py-0.5 rounded font-bold">YENİ</span>
+            </a>
+
+            <a asp-controller="Member" asp-action="Profile" 
+               class="group relative flex items-center gap-3 px-4 py-3 rounded-lg @(currentAction == "Profile" && currentController == "Member" ? "bg-sidebar-hover text-white" : "text-gray-300 hover:bg-sidebar-hover hover:text-white") transition-all duration-200">
+                @if(currentAction == "Profile" && currentController == "Member") {
+                    <div class="absolute left-0 h-full w-1 bg-primary rounded-r-full top-0"></div>
+                }
+                <span class="material-symbols-outlined @(currentAction == "Profile" && currentController == "Member" ? "text-primary filled" : "group-hover:text-primary") transition-colors">person</span>
+                <span class="font-medium">Profil</span>
+            </a>
+        </nav>
+
+        <!-- User Info & Logout -->
+        @{
+            var userName = Context.Session.GetString("UserName") ?? "Üye";
+            string initials = "??";
+            if (userName.Length >= 2)
+            {
+                string[] parts = userName.Split(' ');
+                if (parts.Length > 1)
+                {
+                    initials = parts[0][0].ToString().ToUpper() + parts[parts.Length - 1][0].ToString().ToUpper();
+                }
+                else
+                {
+                    initials = userName.Substring(0, 2).ToUpper();
+                }
+            }
+        }
+        <div class="p-4 border-t border-white/10 space-y-3">
+            <div class="flex items-center gap-3 px-3">
+                <div class="size-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">@initials</div>
+                <div class="overflow-hidden">
+                    <p class="text-white text-sm font-medium truncate">@userName</p>
+                    <p class="text-gray-400 text-xs truncate">Premium Üye</p>
+                </div>
+            </div>
+            <a asp-controller="Account" asp-action="Logout" class="flex items-center gap-3 px-4 py-3 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all duration-200">
+                <span class="material-symbols-outlined">logout</span>
+                <span class="font-medium">Çıkış Yap</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 ml-[240px] h-screen overflow-y-auto bg-background-light">
+        <!-- Header -->
+        <header class="h-20 bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-10 px-8 flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-bold text-gray-900 tracking-tight">@ViewData["Title"]</h1>
+                @if(ViewData["Subtitle"] != null) {
+                    <p class="text-gray-500 text-sm">@ViewData["Subtitle"]</p>
+                }
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- Notification Bell with Dropdown -->
+                <div class="relative" id="notificationContainer">
+                    <button id="notificationBell" onclick="toggleNotificationDropdown()" class="flex items-center justify-center size-10 bg-white rounded-full shadow-sm hover:shadow-md transition-all text-gray-600 relative border border-gray-100">
+                        <span class="material-symbols-outlined">notifications</span>
+                        <span id="notificationBadge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 bg-red-500 rounded-full text-white text-xs font-bold flex items-center justify-center px-1 border-2 border-white"></span>
+                    </button>
+                    
+                    <!-- Notification Dropdown -->
+                    <div id="notificationDropdown" class="hidden absolute right-0 top-12 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden transform origin-top-right transition-all duration-200 scale-95 opacity-0">
+                        <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                            <h3 class="font-bold text-gray-900 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary text-lg">notifications</span>
+                                Bildirimler
+                            </h3>
+                            <span id="notificationCountText" class="text-xs text-gray-500"></span>
+                        </div>
+                        <div id="notificationList" class="max-h-80 overflow-y-auto">
+                            <!-- Notifications will be loaded here -->
+                        </div>
+                        <div id="emptyNotifications" class="hidden p-8 text-center">
+                            <span class="material-symbols-outlined text-4xl text-gray-300 mb-2">notifications_off</span>
+                            <p class="text-gray-500 text-sm">Yeni bildirim yok</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-right hidden sm:block">
+                    <p class="text-sm font-semibold text-gray-900">@DateTime.Now.ToString("d MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"))</p>
+                    <p class="text-xs text-gray-500">@DateTime.Now.ToString("dddd", new System.Globalization.CultureInfo("tr-TR"))</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <div class="max-w-[1140px] mx-auto px-8 py-8">
+            @RenderBody()
+        </div>
+    </main>
+    
+    @{
+        var isUserActive = ViewBag.IsUserActive as bool? ?? true;
+    }
+    @if (!isUserActive) {
+        <!-- Full-Screen Blocking Modal for Inactive Members -->
+        <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4 backdrop-blur-md bg-black/60">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-8 text-center border-4 border-red-500 animate-pulse-slow">
+                <div class="mx-auto w-24 h-24 rounded-full bg-red-100 flex items-center justify-center mb-6">
+                    <span class="material-symbols-outlined text-red-600 text-5xl">gpp_bad</span>
+                </div>
+                <h2 class="text-3xl font-bold text-red-700 mb-4">Hesabınız Askıya Alındı</h2>
+                <div class="bg-red-50 border border-red-200 rounded-xl p-5 mb-6">
+                    <p class="text-gray-700 text-lg leading-relaxed">
+                        Üyelik kaydınız <strong class="text-red-600">pasif duruma</strong> alınmıştır. 
+                        Sistemi kullanamaz, randevu alamaz ve mevcut hizmetlerden yararlanamazsınız.
+                    </p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-5 mb-6">
+                    <p class="text-gray-600 text-base mb-3">Bu durumun nedeni hakkında bilgi almak ve hesabınızı tekrar aktifleştirmek için lütfen yönetim ile iletişime geçin:</p>
+                    <div class="flex flex-col gap-2">
+                        <a href="tel:08501234567" class="flex items-center justify-center gap-2 text-primary font-bold text-lg hover:underline">
+                            <span class="material-symbols-outlined">call</span>
+                            0850 123 45 67
+                        </a>
+                        <a href="mailto:destek@gymfit.com" class="flex items-center justify-center gap-2 text-primary font-bold text-lg hover:underline">
+                            <span class="material-symbols-outlined">mail</span>
+                            destek@gymfit.com
+                        </a>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <div class="bg-red-100 border border-red-300 rounded-xl p-4 text-center">
+                        <p class="text-red-700 font-medium mb-2">Otomatik çıkış yapılacak:</p>
+                        <div class="text-5xl font-bold text-red-600" id="countdownTimer">5</div>
+                        <p class="text-red-500 text-sm mt-2">saniye</p>
+                    </div>
+                    <a href="/Account/Logout" id="logoutBtn" class="w-full py-4 px-6 rounded-xl bg-red-600 text-white font-bold text-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined">logout</span>
+                        Şimdi Çıkış Yap
+                    </a>
+                </div>
+            </div>
+        </div>
+        <style>
+            @@keyframes pulse-slow {
+                0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+                50% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            }
+            .animate-pulse-slow { animation: pulse-slow 2s ease-in-out infinite; }
+        </style>
+        <script>
+            (function() {
+                var COUNTDOWN_DURATION = 5; // seconds
+                var STORAGE_KEY = 'inactiveUserCountdownStart';
+                var timerEl = document.getElementById('countdownTimer');
+                
+                // Get or set the start time
+                var startTime = localStorage.getItem(STORAGE_KEY);
+                if (!startTime) {
+                    startTime = Date.now();
+                    localStorage.setItem(STORAGE_KEY, startTime);
+                } else {
+                    startTime = parseInt(startTime, 10);
+                }
+                
+                function updateCountdown() {
+                    var elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    var remaining = Math.max(0, COUNTDOWN_DURATION - elapsed);
+                    
+                    if (timerEl) timerEl.textContent = remaining;
+                    
+                    if (remaining <= 0) {
+                        localStorage.removeItem(STORAGE_KEY);
+                        window.location.href = '/Account/Logout';
+                    }
+                }
+                
+                // Update immediately
+                updateCountdown();
+                
+                // Then update every 100ms for smooth countdown
+                setInterval(updateCountdown, 100);
+            })();
+        </script>
+    }
+
+<!-- Toast Notification Container -->
+<div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+<script>
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    
+    const bgColor = type === 'success' ? 'bg-green-500' : 
+                    type === 'error' ? 'bg-red-500' : 
+                    type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500';
+    
+    const icon = type === 'success' ? 'check_circle' : 
+                 type === 'error' ? 'error' : 
+                 type === 'warning' ? 'warning' : 'info';
+    
+    toast.className = `pointer-events-auto flex items-center gap-3 px-5 py-4 ${bgColor} text-white rounded-xl shadow-2xl transform translate-x-full opacity-0 transition-all duration-300`;
+    toast.innerHTML = `
+        <span class="material-symbols-outlined">${icon}</span>
+        <span class="font-medium">${message}</span>
+        <button onclick="this.parentElement.remove()" class="ml-2 hover:opacity-70">
+            <span class="material-symbols-outlined text-sm">close</span>
+        </button>
+    `;
+    
+    container.appendChild(toast);
+    
+    // Animate in
+    setTimeout(() => {
+        toast.classList.remove('translate-x-full', 'opacity-0');
+    }, 50);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        toast.classList.add('translate-x-full', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// Check for TempData messages on page load
+document.addEventListener('DOMContentLoaded', function() {
+    @if (TempData["Success"] != null) {
+        <text>showToast('@Html.Raw(TempData["Success"])', 'success');</text>
+    }
+    @if (TempData["Error"] != null) {
+        <text>showToast('@Html.Raw(TempData["Error"])', 'error');</text>
+    }
+    
+    // Bildirim sistemini başlat
+    initNotificationSystem();
+});
+
+// ==================== NOTIFICATION SYSTEM ====================
+let lastCheckTime = Date.now();
+let isDropdownOpen = false;
+let pollingInterval = null;
+
+function initNotificationSystem() {
+    // İlk yükleme - mevcut bildirimleri al
+    loadNotifications();
+    
+    // Polling başlat (5 saniyede bir)
+    pollingInterval = setInterval(checkForNewNotifications, 5000);
+    
+    // Dropdown dışına tıklama kontrolü
+    document.addEventListener('click', function(e) {
+        const container = document.getElementById('notificationContainer');
+        if (container && !container.contains(e.target) && isDropdownOpen) {
+            closeNotificationDropdown();
+        }
+    });
+}
+
+function toggleNotificationDropdown() {
+    if (isDropdownOpen) {
+        closeNotificationDropdown();
+    } else {
+        openNotificationDropdown();
+    }
+}
+
+function openNotificationDropdown() {
+    const dropdown = document.getElementById('notificationDropdown');
+    dropdown.classList.remove('hidden');
+    setTimeout(() => {
+        dropdown.classList.remove('scale-95', 'opacity-0');
+        dropdown.classList.add('scale-100', 'opacity-100');
+    }, 10);
+    isDropdownOpen = true;
+    loadNotifications();
+}
+
+function closeNotificationDropdown() {
+    const dropdown = document.getElementById('notificationDropdown');
+    dropdown.classList.remove('scale-100', 'opacity-100');
+    dropdown.classList.add('scale-95', 'opacity-0');
+    setTimeout(() => {
+        dropdown.classList.add('hidden');
+    }, 200);
+    isDropdownOpen = false;
+    
+    // Bildirimleri temizle
+    clearAllNotifications();
+}
+
+async function loadNotifications() {
+    try {
+        const response = await fetch('/Notification/GetUnread');
+        const data = await response.json();
+        
+        updateBadge(data.count);
+        renderNotifications(data.notifications);
+    } catch (error) {
+        console.error('Bildirimler yüklenemedi:', error);
+    }
+}
+
+async function checkForNewNotifications() {
+    try {
+        const response = await fetch(`/Notification/CheckNew?since=${lastCheckTime}`);
+        const data = await response.json();
+        
+        if (data.hasNew) {
+            // Yeni bildirimler var - badge güncelle
+            updateBadge(data.count);
+            
+            // Her yeni bildirim için popup göster
+            data.notifications.forEach(notification => {
+                showNotificationPopup(notification);
+            });
+            
+            // Dropdown açıksa listeyi güncelle
+            if (isDropdownOpen) {
+                loadNotifications();
+            }
+        }
+        
+        lastCheckTime = Date.now();
+    } catch (error) {
+        console.error('Bildirim kontrolü başarısız:', error);
+    }
+}
+
+function updateBadge(count) {
+    const badge = document.getElementById('notificationBadge');
+    if (count > 0) {
+        badge.textContent = count > 9 ? '9+' : count;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+    
+    const countText = document.getElementById('notificationCountText');
+    if (countText) {
+        countText.textContent = count > 0 ? `${count} yeni` : '';
+    }
+}
+
+function renderNotifications(notifications) {
+    const list = document.getElementById('notificationList');
+    const empty = document.getElementById('emptyNotifications');
+    
+    if (notifications.length === 0) {
+        list.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+    }
+    
+    list.classList.remove('hidden');
+    empty.classList.add('hidden');
+    
+    list.innerHTML = notifications.map(n => {
+        const typeColors = {
+            'Approved': 'bg-green-100 text-green-600',
+            'Rejected': 'bg-red-100 text-red-600',
+            'Cancelled': 'bg-orange-100 text-orange-600'
+        };
+        const typeIcons = {
+            'Approved': 'check_circle',
+            'Rejected': 'cancel',
+            'Cancelled': 'event_busy'
+        };
+        const colorClass = typeColors[n.type] || 'bg-gray-100 text-gray-600';
+        const icon = typeIcons[n.type] || 'notifications';
+        const appointmentId = n.appointmentId || n.id;
+        
+        return `
+            <a href="/Appointment/Detail/${appointmentId}" class="block p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg ${colorClass}">
+                        <span class="material-symbols-outlined text-lg">${icon}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-900 leading-relaxed">${n.message}</p>
+                        <p class="text-xs text-gray-400 mt-1">${n.createdAtFull || n.createdAt}</p>
+                    </div>
+                    <span class="material-symbols-outlined text-gray-400 text-sm">chevron_right</span>
+                </div>
+            </a>
+        `;
+    }).join('');
+}
+
+function showNotificationPopup(notification) {
+    const bell = document.getElementById('notificationBell');
+    const bellRect = bell.getBoundingClientRect();
+    
+    // Popup'ı body'ye ekle (fixed positioning için)
+    const popup = document.createElement('div');
+    popup.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        color: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        transform: translateX(100%);
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        max-width: 350px;
+    `;
+    popup.innerHTML = `
+        <span class="material-symbols-outlined" style="font-size: 24px;">notifications_active</span>
+        <span style="font-weight: 500; font-size: 14px;">${notification.message}</span>
+    `;
+    
+    document.body.appendChild(popup);
+    
+    // Animate in (sağdan gir)
+    setTimeout(() => {
+        popup.style.transform = 'translateX(0)';
+        popup.style.opacity = '1';
+    }, 50);
+    
+    // 2 saniye sonra çana doğru küçül
+    setTimeout(() => {
+        const popupRect = popup.getBoundingClientRect();
+        const targetX = bellRect.left + bellRect.width/2 - popupRect.left - popupRect.width/2;
+        const targetY = bellRect.top + bellRect.height/2 - popupRect.top - popupRect.height/2;
+        
+        popup.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+        popup.style.transform = `translate(${targetX}px, ${targetY}px) scale(0.1)`;
+        popup.style.opacity = '0';
+        popup.style.borderRadius = '50%';
+        
+        // Zil animasyonu
+        setTimeout(() => {
+            bell.style.transform = 'scale(1.3)';
+            bell.style.transition = 'transform 0.2s ease';
+            setTimeout(() => {
+                bell.style.transform = 'scale(1)';
+            }, 200);
+        }, 400);
+        
+        // Popup'ı kaldır
+        setTimeout(() => popup.remove(), 600);
+    }, 2500);
+}
+
+async function clearAllNotifications() {
+    try {
+        await fetch('/Notification/ClearAll', { method: 'POST' });
+        updateBadge(0);
+    } catch (error) {
+        console.error('Bildirimler temizlenemedi:', error);
+    }
+}
+</script>
+
+@RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,91 @@
+@model FitnessCenter.Web.Models.GymModel
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = Model.Name;
+    ViewData["Subtitle"] = "Salon Detayları";
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Back Button -->
+    <div>
+        <a asp-action="Gyms" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            <span>Salonlara Dön</span>
+        </a>
+    </div>
+    
+    <!-- Header Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined text-3xl">fitness_center</span>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">@Model.Name</h1>
+                    <p class="text-gray-500">@Model.Description</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                @if (Model.IsActive) {
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 text-green-700 border border-green-100 text-sm font-medium">
+                        <span class="size-2 rounded-full bg-green-600"></span>
+                        Aktif
+                    </span>
+                } else {
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-sm font-medium">
+                        <span class="size-2 rounded-full bg-gray-400"></span>
+                        Pasif
+                    </span>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <!-- Info Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Address Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                    <span class="material-symbols-outlined">location_on</span>
+                </div>
+                <h3 class="font-bold text-gray-900">Adres</h3>
+            </div>
+            <p class="text-gray-600">@(string.IsNullOrEmpty(Model.Address) ? "Belirtilmemiş" : Model.Address)</p>
+        </div>
+        
+        <!-- Phone Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                    <span class="material-symbols-outlined">phone</span>
+                </div>
+                <h3 class="font-bold text-gray-900">Telefon</h3>
+            </div>
+            <p class="text-gray-600">@(string.IsNullOrEmpty(Model.Phone) ? "Belirtilmemiş" : Model.Phone)</p>
+        </div>
+        
+        <!-- Capacity Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
+                    <span class="material-symbols-outlined">groups</span>
+                </div>
+                <h3 class="font-bold text-gray-900">Kapasite</h3>
+            </div>
+            <p class="text-gray-600 text-2xl font-bold">@Model.Capacity <span class="text-base font-normal">kişi</span></p>
+        </div>
+    </div>
+    
+    <!-- Actions -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 class="font-bold text-gray-900 mb-4">İşlemler</h3>
+        <div class="flex flex-wrap gap-3">
+            <a asp-action="Gyms" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">
+                <span class="material-symbols-outlined text-sm">arrow_back</span>
+                Listeye Dön
+            </a>
+        </div>
+    </div>
+</div>

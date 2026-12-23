@@ -1,0 +1,492 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Randevu Yönetimi";
+    ViewData["Subtitle"] = "Antrenman takvimini ve üye randevularını buradan onaylayabilir veya yönetebilirsiniz.";
+    
+    var appointments = ViewBag.Appointments as List<FitnessCenter.Web.Models.AppointmentModel> ?? new List<FitnessCenter.Web.Models.AppointmentModel>();
+    var pendingCount = appointments.Count(a => a.Status == "Pending");
+    var approvedCount = appointments.Count(a => a.Status == "Approved");
+    var completedCount = appointments.Count(a => a.Status == "Completed");
+    var cancelledCount = appointments.Count(a => a.Status == "Cancelled" || a.Status == "Rejected");
+    
+    // Status Türkçe çeviri helper
+    string GetStatusTr(string status) => status switch {
+        "Pending" => "Beklemede",
+        "Approved" => "Onaylı",
+        "Cancelled" => "İptal",
+        "Rejected" => "Reddedildi",
+        "Completed" => "Tamamlandı",
+        _ => status
+    };
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Randevu Yönetimi</h1>
+            <p class="text-gray-500 text-base font-normal mt-2">Antrenman takvimini ve üye randevularını buradan onaylayabilir veya yönetebilirsiniz.</p>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
+            <div class="p-2.5 bg-yellow-50 text-yellow-600 rounded-lg">
+                <span class="material-symbols-outlined">schedule</span>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-gray-900">@pendingCount</p>
+                <p class="text-xs text-gray-500 font-medium">Beklemede</p>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
+            <div class="p-2.5 bg-green-50 text-green-600 rounded-lg">
+                <span class="material-symbols-outlined">check_circle</span>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-gray-900">@approvedCount</p>
+                <p class="text-xs text-gray-500 font-medium">Onaylı</p>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
+            <div class="p-2.5 bg-blue-50 text-blue-600 rounded-lg">
+                <span class="material-symbols-outlined">task_alt</span>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-gray-900">@completedCount</p>
+                <p class="text-xs text-gray-500 font-medium">Tamamlandı</p>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
+            <div class="p-2.5 bg-red-50 text-red-600 rounded-lg">
+                <span class="material-symbols-outlined">cancel</span>
+            </div>
+            <div>
+                <p class="text-2xl font-bold text-gray-900">@cancelledCount</p>
+                <p class="text-xs text-gray-500 font-medium">İptal/Red</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+            <!-- Name Search -->
+            <div class="lg:col-span-3">
+                <label class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Üye Ara</label>
+                <div class="relative">
+                    <input id="searchName" class="w-full h-11 pl-10 pr-4 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-gray-400" placeholder="Ad soyad ile arayın..." type="text" onkeyup="filterAppointments()"/>
+                    <span class="material-symbols-outlined absolute left-3 top-2.5 text-gray-400 text-[20px]">search</span>
+                </div>
+            </div>
+            <!-- Date Filter -->
+            <div class="lg:col-span-3">
+                <label class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Tarih</label>
+                <div class="relative">
+                    <input id="searchDate" class="w-full h-11 pl-10 pr-4 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" type="date" onchange="filterAppointments()"/>
+                    <span class="material-symbols-outlined absolute left-3 top-2.5 text-gray-400 text-[20px]">calendar_month</span>
+                </div>
+            </div>
+            <!-- Status Filter -->
+            <div class="lg:col-span-2">
+                <label class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">Durum</label>
+                <div class="relative">
+                    <select id="searchStatus" class="w-full h-11 pl-3 pr-10 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none cursor-pointer" onchange="filterAppointments()">
+                        <option value="">Tümü</option>
+                        <option value="Pending">Beklemede</option>
+                        <option value="Approved">Onaylı</option>
+                        <option value="Completed">Tamamlandı</option>
+                        <option value="Cancelled">İptal</option>
+                        <option value="Rejected">Reddedildi</option>
+                    </select>
+                    <span class="material-symbols-outlined absolute right-3 top-2.5 text-gray-400 text-[20px] pointer-events-none">expand_more</span>
+                </div>
+            </div>
+            <!-- Clear Filters -->
+            <div class="lg:col-span-2">
+                <button onclick="clearFilters()" class="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm font-medium">
+                    <span class="material-symbols-outlined text-[18px]">filter_alt_off</span>
+                    Temizle
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Table Section -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-200 bg-gray-50">
+                        <th class="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">Tarih</th>
+                        <th class="py-4 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Saat</th>
+                        <th class="py-4 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Üye</th>
+                        <th class="py-4 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Hizmet</th>
+                        <th class="py-4 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Antrenör</th>
+                        <th class="py-4 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Durum</th>
+                        <th class="py-4 pl-4 pr-6 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Aksiyonlar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @if (appointments.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="py-10 text-center text-gray-500">
+                                <span class="material-symbols-outlined text-5xl text-gray-300 block mb-2">event_busy</span>
+                                Henüz randevu bulunmuyor.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <!-- No results message (hidden by default, shown when filter returns empty) -->
+                        <tr id="noResultsRow" style="display: none;">
+                            <td colspan="7" class="py-10 text-center text-gray-500">
+                                <span class="material-symbols-outlined text-5xl text-gray-300 block mb-2">search_off</span>
+                                <p class="font-medium">Filtrelemeye uygun randevu bulunamadı.</p>
+                                <p class="text-sm mt-1">Farklı filtre kriterleri deneyin veya filtreleri temizleyin.</p>
+                            </td>
+                        </tr>
+                        @foreach (var apt in appointments)
+                        {
+                            var isPending = apt.Status == "Pending";
+                            var isApproved = apt.Status == "Approved";
+                            var isCompleted = apt.Status == "Completed";
+                            var isCancelled = apt.Status == "Cancelled" || apt.Status == "Rejected";
+                            
+                            var rowClass = isCancelled ? "bg-gray-50/50" : "";
+                            var textClass = isCancelled ? "text-gray-400 line-through" : "text-gray-900";
+                            
+                            var statusBadgeClass = isPending ? "bg-yellow-100 text-yellow-800 border-yellow-200" :
+                                                   isApproved ? "bg-green-100 text-green-800 border-green-200" :
+                                                   isCompleted ? "bg-blue-100 text-blue-800 border-blue-200" :
+                                                   "bg-red-100 text-red-800 border-red-200";
+                            
+                            var statusDotClass = isPending ? "bg-yellow-500" :
+                                                 isApproved ? "bg-green-500" :
+                                                 isCompleted ? "bg-blue-500" :
+                                                 "bg-red-500";
+                            
+                            var dateDisplay = apt.Date;
+                            if (DateTime.TryParse(apt.Date, out var parsedDate))
+                            {
+                                dateDisplay = parsedDate.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+                            }
+                            
+                            var initials = apt.MemberName.Length >= 2 
+                                ? apt.MemberName.Substring(0, 1).ToUpper() + (apt.MemberName.Contains(" ") 
+                                    ? apt.MemberName.Split(' ').Last().Substring(0, 1).ToUpper() 
+                                    : apt.MemberName.Substring(1, 1).ToUpper())
+                                : apt.MemberName.Substring(0, 1).ToUpper();
+                            
+                            <tr class="appointment-row group hover:bg-gray-50 transition-colors @rowClass" 
+                                data-membername="@apt.MemberName.ToLower()" 
+                                data-date="@apt.Date" 
+                                data-status="@apt.Status">
+                                <td class="py-4 px-6 text-sm font-medium @textClass whitespace-nowrap">@dateDisplay</td>
+                                <td class="py-4 px-4 text-sm @(isCancelled ? "text-gray-400" : "text-gray-500") whitespace-nowrap">@apt.StartTime - @apt.EndTime</td>
+                                <td class="py-4 px-4">
+                                    <div class="flex items-center gap-3 @(isCancelled ? "opacity-50" : "")">
+                                        <div class="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">@initials</div>
+                                        <div>
+                                            <p class="text-sm font-medium @textClass">@apt.MemberName</p>
+                                            <p class="text-xs text-gray-500">@apt.MemberEmail</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 text-sm @textClass">@apt.Service</td>
+                                <td class="py-4 px-4 text-sm @textClass">@apt.TrainerName</td>
+                                <td class="py-4 px-4">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium @statusBadgeClass border">
+                                        <span class="size-1.5 rounded-full @statusDotClass"></span>
+                                        @GetStatusTr(apt.Status)
+                                    </span>
+                                </td>
+                                <td class="py-4 pl-4 pr-6 text-right whitespace-nowrap">
+                                    <div class="flex items-center justify-end gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                        @if (isPending)
+                                        {
+                                            <!-- Beklemede: Göz, Tik (Onayla), Çarpı (Reddet) -->
+                                            <!-- 👁️ View -->
+                                            <a asp-controller="Admin" asp-action="AppointmentDetail" asp-route-id="@apt.Id" 
+                                               class="size-8 flex items-center justify-center rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors" title="Detay">
+                                                <span class="material-symbols-outlined text-[18px]">visibility</span>
+                                            </a>
+                                            <!-- ✓ Approve -->
+                                            <button type="button" onclick="showApproveModal(@apt.Id, '@apt.MemberName.Replace("'", "\\'")','@apt.Service.Replace("'", "\\'")')" class="size-8 flex items-center justify-center rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-colors" title="Onayla">
+                                                <span class="material-symbols-outlined text-[18px]">check</span>
+                                            </button>
+                                            <!-- ✗ Reject -->
+                                            <button type="button" onclick="showRejectModal(@apt.Id, '@apt.MemberName.Replace("'", "\\'")','@apt.Service.Replace("'", "\\'")')" class="size-8 flex items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Reddet">
+                                                <span class="material-symbols-outlined text-[18px]">close</span>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <!-- Diğerleri: Göz, Çöp -->
+                                            <!-- 👁️ View -->
+                                            <a asp-controller="Admin" asp-action="AppointmentDetail" asp-route-id="@apt.Id" 
+                                               class="size-8 flex items-center justify-center rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors" title="Detay">
+                                                <span class="material-symbols-outlined text-[18px]">visibility</span>
+                                            </a>
+                                            
+                                            @if (!isCancelled)
+                                            {
+                                                <!-- 🗑️ Delete/Cancel -->
+                                                <button type="button" onclick="showCancelModal(@apt.Id, '@apt.MemberName.Replace("'", "\\'")','@apt.Service.Replace("'", "\\'")')" class="size-8 flex items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="İptal Et">
+                                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                                </button>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Footer -->
+        @if (appointments.Count > 0)
+        {
+            <div class="px-6 py-4 border-t border-gray-200 bg-white flex items-center justify-between">
+                <p class="text-sm text-gray-500">
+                    <span id="visibleCountText">Toplam <span id="visibleCount" class="font-medium text-gray-900">@appointments.Count</span> randevu</span>
+                </p>
+                <p id="filterActiveText" class="text-sm text-primary font-medium hidden">
+                    <span class="material-symbols-outlined text-sm align-middle">filter_list</span>
+                    Filtre aktif
+                </p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div id="cancelModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeAllModals()"></div>
+    
+    <!-- Modal Content -->
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <!-- Header -->
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">warning</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu İptal Edilsin mi?</h3>
+                <p id="cancelModalMessage" class="text-gray-500">Bu randevuyu iptal etmek istediğinize emin misiniz?</p>
+            </div>
+            
+            <!-- Actions -->
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeAllModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form id="cancelForm" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, İptal Et
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approve Confirmation Modal -->
+<div id="approveModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeAllModals()"></div>
+    
+    <!-- Modal Content -->
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <!-- Header -->
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu Onaylandı mı?</h3>
+                <p id="approveModalMessage" class="text-gray-500">Bu randevuyu onaylamak istediğinize emin misiniz?</p>
+            </div>
+            
+            <!-- Actions -->
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeAllModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form id="approveForm" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors">
+                        Evet, Onayla
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Confirmation Modal -->
+<div id="rejectModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeAllModals()"></div>
+    
+    <!-- Modal Content -->
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all">
+            <!-- Header -->
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-orange-600 text-3xl">block</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Randevu Reddedilsin mi?</h3>
+                <p id="rejectModalMessage" class="text-gray-500">Bu randevuyu reddetmek istediğinize emin misiniz?</p>
+            </div>
+            
+            <!-- Actions -->
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeAllModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form id="rejectForm" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-orange-600 text-white font-semibold hover:bg-orange-700 transition-colors">
+                        Evet, Reddet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function filterAppointments() {
+        const nameFilter = document.getElementById('searchName').value.toLowerCase().trim();
+        const dateFilter = document.getElementById('searchDate').value;
+        const statusFilter = document.getElementById('searchStatus').value;
+        
+        let visibleCount = 0;
+        
+        document.querySelectorAll('.appointment-row').forEach(row => {
+            const memberName = row.dataset.membername || '';
+            const date = row.dataset.date || '';
+            const status = row.dataset.status || '';
+            
+            const matchesName = !nameFilter || memberName.includes(nameFilter);
+            const matchesDate = !dateFilter || date === dateFilter;
+            const matchesStatus = !statusFilter || status === statusFilter;
+            
+            if (matchesName && matchesDate && matchesStatus) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Show/hide no results message
+        const noResultsRow = document.getElementById('noResultsRow');
+        if (noResultsRow) {
+            noResultsRow.style.display = visibleCount === 0 ? '' : 'none';
+        }
+        
+        // Update visible count text
+        const visibleCountEl = document.getElementById('visibleCount');
+        if (visibleCountEl) {
+            visibleCountEl.textContent = visibleCount;
+        }
+        
+        // Show filter active indicator
+        const filterActiveText = document.getElementById('filterActiveText');
+        const hasFilter = nameFilter || dateFilter || statusFilter;
+        if (filterActiveText) {
+            filterActiveText.classList.toggle('hidden', !hasFilter);
+        }
+    }
+    
+    function clearFilters() {
+        document.getElementById('searchName').value = '';
+        document.getElementById('searchDate').value = '';
+        document.getElementById('searchStatus').value = '';
+        
+        const totalCount = document.querySelectorAll('.appointment-row').length;
+        
+        document.querySelectorAll('.appointment-row').forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Hide no results message
+        const noResultsRow = document.getElementById('noResultsRow');
+        if (noResultsRow) {
+            noResultsRow.style.display = 'none';
+        }
+        
+        // Reset visible count
+        const visibleCountEl = document.getElementById('visibleCount');
+        if (visibleCountEl) {
+            visibleCountEl.textContent = totalCount;
+        }
+        
+        // Hide filter active indicator
+        const filterActiveText = document.getElementById('filterActiveText');
+        if (filterActiveText) {
+            filterActiveText.classList.add('hidden');
+        }
+    }
+    
+    // Cancel Modal Functions
+    function showCancelModal(appointmentId, memberName, service) {
+        const modal = document.getElementById('cancelModal');
+        const message = document.getElementById('cancelModalMessage');
+        const form = document.getElementById('cancelForm');
+        
+        message.innerHTML = `<strong>${memberName}</strong> adlı üyenin <strong>${service}</strong> randevusunu iptal etmek istediğinize emin misiniz?`;
+        form.action = `/Admin/CancelAppointment/${appointmentId}`;
+        
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    // Approve Modal Functions
+    function showApproveModal(appointmentId, memberName, service) {
+        const modal = document.getElementById('approveModal');
+        const message = document.getElementById('approveModalMessage');
+        const form = document.getElementById('approveForm');
+        
+        message.innerHTML = `<strong>${memberName}</strong> adlı üyenin <strong>${service}</strong> randevusunu onaylamak istediğinize emin misiniz?`;
+        form.action = `/Admin/ApproveAppointment/${appointmentId}`;
+        
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    // Reject Modal Functions
+    function showRejectModal(appointmentId, memberName, service) {
+        const modal = document.getElementById('rejectModal');
+        const message = document.getElementById('rejectModalMessage');
+        const form = document.getElementById('rejectForm');
+        
+        message.innerHTML = `<strong>${memberName}</strong> adlı üyenin <strong>${service}</strong> randevusunu reddetmek istediğinize emin misiniz?`;
+        form.action = `/Admin/RejectAppointment/${appointmentId}`;
+        
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeAllModals() {
+        document.getElementById('cancelModal').classList.add('hidden');
+        document.getElementById('approveModal').classList.add('hidden');
+        document.getElementById('rejectModal').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeAllModals();
+        }
+    });
+</script>
+}

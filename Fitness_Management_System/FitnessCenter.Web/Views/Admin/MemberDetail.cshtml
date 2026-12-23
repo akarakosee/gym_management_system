@@ -1,0 +1,401 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Üye Detayı";
+    ViewData["Subtitle"] = "Seçilen üyeye ait tüm bilgileri ve randevu geçmişini buradan görüntüleyebilirsiniz.";
+    
+    var member = ViewBag.Member as FitnessCenter.Web.Models.UserModel;
+    var memberName = member?.Name ?? "Bilinmeyen Üye";
+    var memberEmail = member?.Email ?? "-";
+    var memberPhone = member?.Phone ?? "-";
+    var memberBirthDate = member?.BirthDate ?? "";
+    var membershipType = member?.MembershipType ?? "Normal";
+    var pendingUpgrade = member?.PendingUpgrade ?? false;
+    var isPremium = membershipType == "Premium";
+    var isActive = member?.IsActive ?? true;
+    
+    var initials = memberName.Length >= 2 
+        ? memberName.Substring(0, 1).ToUpper() + (memberName.Contains(" ") 
+            ? memberName.Split(' ').Last().Substring(0, 1).ToUpper() 
+            : memberName.Substring(1, 1).ToUpper())
+        : memberName.Substring(0, 1).ToUpper();
+        
+    string birthDateDisplay = "-";
+    if (!string.IsNullOrEmpty(memberBirthDate) && DateTime.TryParse(memberBirthDate, out var parsedBirth))
+    {
+        birthDateDisplay = parsedBirth.ToString("dd.MM.yyyy");
+    }
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Header with Back Button -->
+    <div class="flex items-center gap-4">
+        <a asp-controller="Admin" asp-action="Members" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Üye Detayı</h1>
+            <p class="text-gray-500 text-sm">Seçilen üyeye ait tüm bilgileri ve randevu geçmişini buradan görüntüleyebilirsiniz.</p>
+        </div>
+    </div>
+    
+    <!-- Member Info Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex flex-col md:flex-row gap-6 justify-between items-start md:items-center">
+            <div class="flex flex-col sm:flex-row gap-6 w-full">
+                <div class="w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary text-4xl font-bold border-4 border-primary/20">
+                    @initials
+                </div>
+                <div class="flex flex-col justify-center gap-1.5">
+                    <h2 class="text-2xl font-bold text-gray-900">@memberName</h2>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-gray-500">
+                        <div class="flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-lg">mail</span>
+                            <span>@memberEmail</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(memberPhone) && memberPhone != "-") {
+                            <div class="hidden sm:block w-1 h-1 bg-gray-300 rounded-full"></div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-lg">phone</span>
+                                <span>@memberPhone</span>
+                            </div>
+                        }
+                        @if (birthDateDisplay != "-") {
+                            <div class="hidden sm:block w-1 h-1 bg-gray-300 rounded-full"></div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-lg">cake</span>
+                                <span>@birthDateDisplay</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @if (isActive) {
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-50 text-green-700 border border-green-200">
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                Aktif Üye
+                            </span>
+                        } else {
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-red-50 text-red-700 border border-red-200">
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                Pasif Üye
+                            </span>
+                        }
+                        @if (isPremium) {
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-gradient-to-r from-yellow-400 to-orange-500 text-white">
+                                <span class="material-symbols-outlined text-sm">workspace_premium</span>
+                                Premium
+                            </span>
+                        } else if (pendingUpgrade) {
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-700 border border-yellow-300">
+                                <span class="material-symbols-outlined text-sm">hourglass_top</span>
+                                Yükseltme Bekliyor
+                            </span>
+                        } else {
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-600">
+                                <span class="material-symbols-outlined text-sm">person</span>
+                                Normal Üye
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="flex w-full md:w-auto gap-3 flex-wrap sm:flex-nowrap">
+                @if (isActive) {
+                    <button type="button" onclick="showInactiveModal()" class="flex-1 sm:flex-none h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-sm transition-colors whitespace-nowrap">
+                        <span class="material-symbols-outlined text-lg">block</span>
+                        Pasif Yap
+                    </button>
+                } else {
+                    <button type="button" onclick="showActiveModal()" class="flex-1 sm:flex-none h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 font-medium text-sm transition-colors whitespace-nowrap">
+                        <span class="material-symbols-outlined text-lg">check_circle</span>
+                        Aktif Yap
+                    </button>
+                }
+                <button type="button" onclick="showDeleteModal()" class="flex-1 sm:flex-none h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg bg-red-500 hover:bg-red-600 text-white font-medium text-sm transition-colors shadow-sm whitespace-nowrap">
+                    <span class="material-symbols-outlined text-lg">delete</span>
+                    Üyeyi Sil
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Vücut Ölçüleri Card -->
+    @{
+        var memberWeight = member?.Weight;
+        var memberHeight = member?.Height;
+        var memberBodyFatPercentage = member?.BodyFatPercentage;
+    }
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">monitor_weight</span>
+            Vücut Ölçüleri
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="flex items-center gap-4">
+                <div class="p-3 rounded-lg bg-blue-50 text-blue-600">
+                    <span class="material-symbols-outlined text-2xl">scale</span>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Kilo</p>
+                    <p class="text-xl font-bold text-gray-900">@(memberWeight != null ? $"{memberWeight} kg" : "-")</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="p-3 rounded-lg bg-green-50 text-green-600">
+                    <span class="material-symbols-outlined text-2xl">height</span>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Boy</p>
+                    <p class="text-xl font-bold text-gray-900">@(memberHeight != null ? $"{memberHeight} cm" : "-")</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="p-3 rounded-lg bg-orange-50 text-orange-600">
+                    <span class="material-symbols-outlined text-2xl">percent</span>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Yağ Oranı</p>
+                    <p class="text-xl font-bold text-gray-900">@(memberBodyFatPercentage != null ? $"%{memberBodyFatPercentage}" : "-")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Statistics Cards -->
+    @{
+        var totalAppointments = ViewBag.TotalAppointments ?? 0;
+        var activeAppointments = ViewBag.ActiveAppointments ?? 0;
+        var lastAppointmentDate = ViewBag.LastAppointmentDate as string;
+        string lastAppointmentDisplay = "-";
+        if (!string.IsNullOrEmpty(lastAppointmentDate) && DateTime.TryParse(lastAppointmentDate, out var parsedDate))
+        {
+            lastAppointmentDisplay = parsedDate.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+        }
+    }
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="p-3 rounded-lg bg-primary/10 text-primary">
+                <span class="material-symbols-outlined text-2xl">receipt_long</span>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-gray-500">Toplam Randevu</p>
+                <p class="text-2xl font-bold text-gray-900">@totalAppointments</p>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-lg border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="p-3 rounded-lg bg-yellow-50 text-yellow-600">
+                <span class="material-symbols-outlined text-2xl">pending_actions</span>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-gray-500">Aktif Randevu</p>
+                <p class="text-2xl font-bold text-gray-900">@activeAppointments</p>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-lg border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="p-3 rounded-lg bg-purple-50 text-purple-600">
+                <span class="material-symbols-outlined text-2xl">event_available</span>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-gray-500">Son Randevu</p>
+                <p class="text-xl font-bold text-gray-900">@lastAppointmentDisplay</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Appointments Table -->
+    @{
+        var memberAppointments = ViewBag.MemberAppointments as List<FitnessCenter.Web.Models.AppointmentModel> ?? new List<FitnessCenter.Web.Models.AppointmentModel>();
+    }
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col">
+        <div class="p-5 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-900">Üyenin Randevuları</h3>
+        </div>
+        <div class="overflow-x-auto rounded-b-xl">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-gray-50 text-gray-500 font-medium border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-4">Randevu ID</th>
+                        <th class="px-6 py-4">Hizmet Türü</th>
+                        <th class="px-6 py-4">Antrenör</th>
+                        <th class="px-6 py-4">Tarih</th>
+                        <th class="px-6 py-4">Saat</th>
+                        <th class="px-6 py-4">Durum</th>
+                        <th class="px-6 py-4 text-right">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @if (memberAppointments.Count == 0) {
+                        <tr>
+                            <td colspan="7" class="px-6 py-10 text-center text-gray-500">
+                                <span class="material-symbols-outlined text-4xl text-gray-300 block mb-2">event_busy</span>
+                                Bu üyenin henüz randevusu bulunmuyor.
+                            </td>
+                        </tr>
+                    } else {
+                        foreach (var apt in memberAppointments) {
+                            var trainerInitials = apt.TrainerName?.Length >= 2 
+                                ? apt.TrainerName.Substring(0, 1).ToUpper() + (apt.TrainerName.Contains(" ") 
+                                    ? apt.TrainerName.Split(' ').Last().Substring(0, 1).ToUpper() 
+                                    : apt.TrainerName.Substring(1, 1).ToUpper())
+                                : apt.TrainerName?.Substring(0, 1).ToUpper() ?? "?";
+                                
+                            string dateDisplay = apt.Date ?? "-";
+                            if (!string.IsNullOrEmpty(apt.Date) && DateTime.TryParse(apt.Date, out var aptDate))
+                            {
+                                dateDisplay = aptDate.ToString("dd.MM.yyyy");
+                            }
+                            
+                            var statusClass = apt.Status switch {
+                                "Approved" => "bg-green-50 text-green-700 border-green-200",
+                                "Pending" => "bg-yellow-50 text-yellow-700 border-yellow-200",
+                                "Cancelled" => "bg-red-50 text-red-700 border-red-200",
+                                "Completed" => "bg-blue-50 text-blue-700 border-blue-200",
+                                _ => "bg-gray-50 text-gray-700 border-gray-200"
+                            };
+                            var statusText = apt.Status switch {
+                                "Approved" => "Onaylandı",
+                                "Pending" => "Beklemede",
+                                "Cancelled" => "İptal Edildi",
+                                "Completed" => "Tamamlandı",
+                                _ => apt.Status
+                            };
+                            
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-6 py-4 font-medium text-gray-900">#@apt.Id</td>
+                                <td class="px-6 py-4 text-gray-600">@apt.Service</td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">@trainerInitials</div>
+                                        <span class="text-gray-600">@apt.TrainerName</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">@dateDisplay</td>
+                                <td class="px-6 py-4 text-gray-600">@apt.StartTime</td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium @statusClass border">@statusText</span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <a asp-controller="Admin" asp-action="AppointmentDetail" asp-route-id="@apt.Id" asp-route-returnTo="member" asp-route-memberId="@ViewBag.MemberId" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors inline-flex" title="Detay">
+                                        <span class="material-symbols-outlined text-lg">visibility</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="p-4 border-t border-gray-200">
+            <span class="text-sm text-gray-500">Toplam @memberAppointments.Count randevu</span>
+        </div>
+    </div>
+</div>
+
+<!-- Pasif Yap Modal -->
+<div id="inactiveModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-yellow-600 text-3xl">block</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Üye Pasif Yapılsın mı?</h3>
+                <p class="text-gray-500">@memberName pasif duruma alınacak. Üye giriş yapabilir ama tüm sayfalarda uyarı görür.</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="SetMemberInactive" method="post" class="flex-1">
+                    <input type="hidden" name="email" value="@memberEmail" />
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-yellow-500 text-white font-semibold hover:bg-yellow-600 transition-colors">
+                        Evet, Pasif Yap
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aktif Yap Modal -->
+<div id="activeModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Üye Aktif Yapılsın mı?</h3>
+                <p class="text-gray-500">@memberName tekrar aktif duruma alınacak ve normal şekilde sistemi kullanabilecek.</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="SetMemberActive" method="post" class="flex-1">
+                    <input type="hidden" name="email" value="@memberEmail" />
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-green-600 text-white font-semibold hover:bg-green-700 transition-colors">
+                        Evet, Aktif Yap
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Üyeyi Sil Modal -->
+<div id="deleteModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModals()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">delete_forever</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Üye Silinsin mi?</h3>
+                <p class="text-gray-500">@memberName kalıcı olarak silinecek. Bu işlem geri alınamaz!</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeModals()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form asp-controller="Admin" asp-action="DeleteMember" method="post" class="flex-1">
+                    <input type="hidden" name="email" value="@memberEmail" />
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function showInactiveModal() {
+        document.getElementById('inactiveModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function showActiveModal() {
+        document.getElementById('activeModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function showDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeModals() {
+        document.getElementById('inactiveModal')?.classList.add('hidden');
+        document.getElementById('activeModal')?.classList.add('hidden');
+        document.getElementById('deleteModal')?.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModals();
+    });
+</script>
+}

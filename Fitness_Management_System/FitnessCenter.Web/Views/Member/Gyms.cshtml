@@ -1,0 +1,108 @@
+@{
+    Layout = "~/Views/Shared/_MemberLayout.cshtml";
+    ViewData["Title"] = "Şubelerimiz";
+    ViewData["Subtitle"] = "Tüm spor salonlarımızı keşfedin";
+    
+    var gyms = ViewBag.Gyms as List<FitnessCenter.Web.Models.GymModel> ?? new List<FitnessCenter.Web.Models.GymModel>();
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Header -->
+    <div class="flex flex-col gap-1">
+        <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Şubelerimiz</h1>
+        <p class="text-gray-500 text-base font-normal">İstanbul'un dört bir yanındaki spor salonlarımızı keşfedin</p>
+    </div>
+    
+    <!-- Gym Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        @foreach (var gym in gyms) {
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-primary to-orange-500 p-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white">
+                            <span class="material-symbols-outlined text-3xl">fitness_center</span>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white">@gym.Name</h3>
+                            <p class="text-white/80 text-sm">@gym.Description</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Body -->
+                <div class="p-6 space-y-4">
+                    <!-- Address -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
+                            <span class="material-symbols-outlined">location_on</span>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider">Adres</p>
+                            <p class="text-gray-900 font-medium">@gym.Address</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Phone -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600 flex-shrink-0">
+                            <span class="material-symbols-outlined">phone</span>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider">Telefon</p>
+                            <p class="text-gray-900 font-medium">@gym.Phone</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Capacity -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 flex-shrink-0">
+                            <span class="material-symbols-outlined">groups</span>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-medium uppercase tracking-wider">Kapasite</p>
+                            <p class="text-gray-900 font-medium">@gym.Capacity kişi</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer -->
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100">
+                    <div class="flex items-center gap-2 text-green-600">
+                        <span class="material-symbols-outlined text-sm">check_circle</span>
+                        <span class="text-sm font-medium">Aktif Şube</span>
+                    </div>
+                </div>
+            </div>
+        }
+        
+        @if (gyms.Count == 0) {
+            <div class="col-span-2 text-center py-12 text-gray-500">
+                <span class="material-symbols-outlined text-5xl mb-3 block">location_off</span>
+                <p class="text-lg">Henüz şube bilgisi bulunmuyor.</p>
+            </div>
+        }
+    </div>
+    
+    <!-- Premium Membership Banner -->
+    <div class="bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-2xl p-8 text-white shadow-lg">
+        <div class="flex flex-col md:flex-row items-center gap-6">
+            <div class="w-20 h-20 rounded-full bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined text-4xl">workspace_premium</span>
+            </div>
+            <div class="flex-1 text-center md:text-left">
+                <h3 class="text-2xl font-bold mb-2">Premium Üyelik Avantajı</h3>
+                <p class="text-white/90 text-lg">
+                    <strong>Premium üyelerimiz</strong> için tüm şubelerimiz müsait ve hizmetinizde! 
+                    İstanbul'un neresinde olursanız olun, en yakın şubemize gelerek antrenmanınıza ara vermeden devam edebilirsiniz.
+                </p>
+            </div>
+            <div class="flex-shrink-0">
+                <div class="bg-white/20 backdrop-blur rounded-xl px-6 py-4 text-center">
+                    <p class="text-3xl font-bold">@gyms.Count</p>
+                    <p class="text-sm font-medium text-white/80">Aktif Şube</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

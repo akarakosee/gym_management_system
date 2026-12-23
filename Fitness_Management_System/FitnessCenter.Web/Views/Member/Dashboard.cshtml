@@ -1,0 +1,173 @@
+@{
+    Layout = "~/Views/Shared/_MemberLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+    var userName = ViewBag.UserName ?? "Üye";
+    ViewData["Subtitle"] = $"Hoş geldin, {userName}! Bugün antrenman yapmak için harika bir gün.";
+    
+    // Status Türkçe çeviri helper
+    string GetStatusTr(string status) => status switch {
+        "Pending" => "Beklemede",
+        "Approved" => "Onaylı",
+        "Cancelled" => "İptal",
+        "Rejected" => "Reddedildi",
+        "Completed" => "Tamamlandı",
+        _ => status
+    };
+}
+
+<div class="flex flex-col gap-8">
+    <!-- Stats Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1 -->
+        <a asp-controller="Appointment" asp-action="MyAppointments" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group block cursor-pointer">
+            <div class="flex items-start justify-between mb-4">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">event_available</span>
+                </div>
+                <span class="text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">Aktif</span>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm font-medium mb-1">Aktif Randevular</p>
+                <h3 class="text-3xl font-bold text-gray-900">@(ViewBag.ActiveAppointments ?? 0)</h3>
+            </div>
+        </a>
+        <!-- Card 2 -->
+        <a asp-controller="Appointment" asp-action="MyAppointments" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group block cursor-pointer">
+            <div class="flex items-start justify-between mb-4">
+                <div class="p-3 bg-primary/10 text-primary rounded-lg group-hover:bg-primary group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">fitness_center</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm font-medium mb-1">Toplam Antrenman</p>
+                <h3 class="text-3xl font-bold text-gray-900">@(ViewBag.CompletedAppointments ?? 0)</h3>
+            </div>
+        </a>
+        <!-- Card 3 -->
+        <a asp-controller="Member" asp-action="Profile" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group block cursor-pointer">
+            <div class="flex items-start justify-between mb-4">
+                <div class="p-3 bg-green-50 text-green-600 rounded-lg group-hover:bg-green-600 group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">schedule</span>
+                </div>
+            </div>
+            <div>
+                <p class="text-gray-500 text-sm font-medium mb-1">Üyelik Süresi</p>
+                <h3 class="text-3xl font-bold text-gray-900">@(ViewBag.MembershipDays ?? 0) <span class="text-lg font-normal text-gray-500">gün</span></h3>
+            </div>
+        </a>
+    </section>
+
+    <!-- Upcoming Appointments Section -->
+    <section>
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">calendar_month</span>
+                Yaklaşan Randevular
+            </h2>
+            <a asp-controller="Appointment" asp-action="MyAppointments" class="text-primary hover:text-primary/80 text-sm font-medium flex items-center gap-1">
+                Tümünü Gör
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </a>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="divide-y divide-gray-100">
+                @{
+                    var upcomingAppointments = ViewBag.UpcomingAppointments as List<FitnessCenter.Web.Models.AppointmentModel> ?? new List<FitnessCenter.Web.Models.AppointmentModel>();
+                }
+                @if (upcomingAppointments.Count == 0)
+                {
+                    <div class="p-8 text-center">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 mb-2">event_busy</span>
+                        <p class="text-gray-500 font-medium">Yaklaşan randevunuz bulunmuyor</p>
+                        <a asp-controller="Appointment" asp-action="Create" class="inline-flex items-center gap-2 mt-3 text-primary hover:underline text-sm font-medium">
+                            <span class="material-symbols-outlined text-sm">add</span>
+                            Randevu Oluştur
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var apt in upcomingAppointments)
+                    {
+                        var serviceIcon = apt.Service switch
+                        {
+                            "Yoga Seansı" => "self_improvement",
+                            "Pilates Reformer" => "monitor_heart",
+                            _ => "fitness_center"
+                        };
+                        var serviceBgClass = apt.Service switch
+                        {
+                            "Yoga Seansı" => "bg-blue-50 text-blue-600",
+                            "Pilates Reformer" => "bg-purple-50 text-purple-600",
+                            _ => "bg-primary/10 text-primary"
+                        };
+                        var dateDisplay = apt.Date;
+                        if (DateTime.TryParse(apt.Date, out var parsedDate))
+                        {
+                            var today = DateTime.Now.Date;
+                            if (parsedDate.Date == today)
+                                dateDisplay = "Bugün";
+                            else if (parsedDate.Date == today.AddDays(1))
+                                dateDisplay = "Yarın";
+                            else
+                                dateDisplay = parsedDate.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR"));
+                        }
+                        <a asp-controller="Appointment" asp-action="Detail" asp-route-id="@apt.Id" class="p-5 flex items-center justify-between hover:bg-gray-50 transition-colors block">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 @serviceBgClass rounded-lg">
+                                    <span class="material-symbols-outlined">@serviceIcon</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-900">@apt.Service</h4>
+                                    <p class="text-sm text-gray-500">@apt.TrainerName ile</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-semibold text-gray-900">@dateDisplay, @apt.StartTime</p>
+                                <span class="text-xs @(apt.Status == "Pending" ? "text-yellow-600" : "text-green-600") font-medium">@GetStatusTr(apt.Status)</span>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section>
+        <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">bolt</span>
+            Hızlı İşlemler
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a asp-controller="Appointment" asp-action="Create" class="group bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:border-primary/30 hover:shadow-md transition-all text-center">
+                <div class="size-12 mx-auto mb-3 bg-primary/10 text-primary rounded-full flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">add_circle</span>
+                </div>
+                <h4 class="font-semibold text-gray-900 group-hover:text-primary transition-colors">Randevu Al</h4>
+                <p class="text-xs text-gray-500 mt-1">Yeni randevu oluştur</p>
+            </a>
+            <a asp-controller="AI" asp-action="Recommendation" class="group bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:border-primary/30 hover:shadow-md transition-all text-center">
+                <div class="size-12 mx-auto mb-3 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">psychology</span>
+                </div>
+                <h4 class="font-semibold text-gray-900 group-hover:text-purple-600 transition-colors">AI Öneri</h4>
+                <p class="text-xs text-gray-500 mt-1">Kişisel öneriler al</p>
+            </a>
+            <a asp-controller="Member" asp-action="Profile" class="group bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:border-primary/30 hover:shadow-md transition-all text-center">
+                <div class="size-12 mx-auto mb-3 bg-green-50 text-green-600 rounded-full flex items-center justify-center group-hover:bg-green-600 group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+                <h4 class="font-semibold text-gray-900 group-hover:text-green-600 transition-colors">Profilim</h4>
+                <p class="text-xs text-gray-500 mt-1">Bilgilerini düzenle</p>
+            </a>
+            <a asp-controller="Appointment" asp-action="MyAppointments" class="group bg-white p-5 rounded-xl shadow-sm border border-gray-100 hover:border-primary/30 hover:shadow-md transition-all text-center">
+                <div class="size-12 mx-auto mb-3 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">calendar_month</span>
+                </div>
+                <h4 class="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">Randevularım</h4>
+                <p class="text-xs text-gray-500 mt-1">Geçmiş ve aktif</p>
+            </a>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,512 @@
+@{
+    Layout = "~/Views/Shared/_MemberLayout.cshtml";
+    ViewData["Title"] = "AI Fitness Asistanı";
+    ViewData["Subtitle"] = "Kişisel verilerini gir, yapay zeka sana özel antrenman ve beslenme planını oluştursun";
+    
+    // Get user body metrics from ViewBag
+    var userWeight = ViewBag.UserWeight;
+    var userHeight = ViewBag.UserHeight;
+    var userBodyFatPercentage = ViewBag.UserBodyFatPercentage;
+}
+
+<div class="flex flex-col gap-6">
+    <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Input Form -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+                <div class="flex items-center gap-2 mb-6 text-primary">
+                    <span class="material-symbols-outlined">tune</span>
+                    <h2 class="text-lg font-bold">Vücut Analizi</h2>
+                </div>
+                <form class="flex flex-col gap-5" id="ai-form" method="post" enctype="multipart/form-data">
+                    <!-- Height, Weight & Body Fat Row - Readonly -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-xs font-semibold text-gray-900">Boy (cm)</span>
+                            <div class="relative">
+                                <input class="w-full bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 font-medium text-gray-700 cursor-not-allowed text-sm" readonly type="text" value="@(userHeight != null ? userHeight + " cm" : "-")"/>
+                            </div>
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-xs font-semibold text-gray-900">Kilo (kg)</span>
+                            <div class="relative">
+                                <input class="w-full bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 font-medium text-gray-700 cursor-not-allowed text-sm" readonly type="text" value="@(userWeight != null ? userWeight + " kg" : "-")"/>
+                            </div>
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-xs font-semibold text-gray-900">Yağ (%)</span>
+                            <div class="relative">
+                                <input class="w-full bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 font-medium text-gray-700 cursor-not-allowed text-sm" readonly type="text" value="@(userBodyFatPercentage != null ? "%" + userBodyFatPercentage : "-")"/>
+                            </div>
+                        </label>
+                    </div>
+                    <!-- Body Type -->
+                    <label class="flex flex-col gap-2">
+                        <span class="text-sm font-semibold text-gray-900">Vücut Tipi</span>
+                        <div class="relative">
+                            <select id="bodyType" class="w-full bg-gray-50 border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary/20 rounded-xl px-4 py-3 font-medium appearance-none cursor-pointer transition-all">
+                                <option disabled selected value="">Seçiniz</option>
+                                <option value="ectomorph">Ektomorf (İnce yapı)</option>
+                                <option value="mesomorph">Mezomorf (Atletik yapı)</option>
+                                <option value="endomorph">Endomorf (Geniş yapı)</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-4 top-3.5 text-gray-400 pointer-events-none">expand_more</span>
+                        </div>
+                    </label>
+                    <!-- Goal -->
+                    <label class="flex flex-col gap-2">
+                        <span class="text-sm font-semibold text-gray-900">Hedef</span>
+                        <div class="relative">
+                            <select id="goal" class="w-full bg-gray-50 border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary/20 rounded-xl px-4 py-3 font-medium appearance-none cursor-pointer transition-all">
+                                <option disabled selected value="">Seçiniz</option>
+                                <option value="bulk">Kas Kütlesi Kazanma</option>
+                                <option value="cut">Yağ Yakma</option>
+                                <option value="maintain">Formu Koruma</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-4 top-3.5 text-gray-400 pointer-events-none">expand_more</span>
+                        </div>
+                    </label>
+                    <!-- Photo Upload -->
+                    <div class="flex flex-col gap-2">
+                        <span class="text-sm font-semibold text-gray-900">Güncel Form (Vision AI)</span>
+                        <label for="image" class="group border-2 border-dashed border-gray-200 hover:border-primary/50 rounded-xl p-6 transition-all cursor-pointer bg-gray-50/30 text-center block">
+                            <div class="flex flex-col items-center justify-center gap-3" id="photoPlaceholder">
+                                <div class="bg-white p-3 rounded-full shadow-sm group-hover:scale-110 transition-transform">
+                                    <span class="material-symbols-outlined text-primary">add_a_photo</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">Fotoğraf Yükle</p>
+                                    <p class="text-xs text-gray-500 mt-1">Tıkla ve dosya seç (max 4MB)</p>
+                                </div>
+                            </div>
+                            <!-- Preview area (hidden initially) -->
+                            <div class="hidden" id="photoPreview">
+                                <img id="photoPreviewImg" class="max-h-32 mx-auto rounded-lg shadow-md" />
+                                <p class="mt-2 text-xs text-green-600">Fotoğraf yüklendi ✓</p>
+                            </div>
+                        </label>
+                        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr-only" />
+                        <p class="text-xs text-gray-400">Fotoğraf yüklerseniz AI görsel analiz yaparak daha detaylı öneriler sunar.</p>
+                    </div>
+                    <!-- Submit Button -->
+                    <button class="group relative w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-lg shadow-primary/30 flex items-center justify-center gap-2 mt-2" type="submit">
+                        <span class="material-symbols-outlined text-[20px] group-hover:rotate-12 transition-transform">auto_awesome</span>
+                        <span>AI Önerisi Al</span>
+                    </button>
+                </form>
+            </div>
+            <!-- Helper Tip -->
+            <div class="bg-blue-50 p-4 rounded-xl flex items-start gap-3 border border-blue-100">
+                <span class="material-symbols-outlined text-blue-600 mt-0.5">info</span>
+                <p class="text-sm text-blue-900 leading-relaxed">
+                    Yapay zeka, girdiğiniz verilere dayanarak metabolizma hızınızı tahmin eder ve en uygun makro besin dağılımını önerir.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Right Column: AI Response Area -->
+        <div class="lg:col-span-7 h-full min-h-[500px] flex flex-col">
+            <div class="bg-white rounded-xl p-1 h-full shadow-sm border border-gray-100 flex flex-col relative overflow-hidden">
+                <!-- Empty State (Default) -->
+                <div class="flex flex-col items-center justify-center h-full text-center p-8 gap-6" id="empty-state">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-primary/20 blur-xl rounded-full"></div>
+                        <div class="relative bg-gray-50 p-6 rounded-full">
+                            <span class="material-symbols-outlined text-6xl text-gray-300">psychology</span>
+                        </div>
+                    </div>
+                    <div class="max-w-md space-y-2">
+                        <h3 class="text-xl font-bold text-gray-900">Henüz bir analiz yapılmadı</h3>
+                        <p class="text-gray-500">Sol taraftaki formu doldurarak "AI Önerisi Al" butonuna basın. Size özel program anında hazırlansın.</p>
+                    </div>
+                </div>
+                
+                <!-- AI Response (Hidden by default) -->
+                <div class="hidden h-full flex flex-col" id="ai-response">
+                    <div class="p-6 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-white to-gray-50">
+                        <div class="flex items-center gap-4">
+                            <!-- Uploaded Photo Preview -->
+                            <div class="hidden" id="responsePhotoContainer">
+                                <img id="responsePhoto" class="w-20 h-20 object-cover rounded-xl shadow-md border-2 border-primary/20" />
+                            </div>
+                            <div class="bg-green-100 p-2 rounded-lg text-green-600">
+                                <span class="material-symbols-outlined">check_circle</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-gray-900">Analiz Tamamlandı</h3>
+                                <p class="text-xs text-gray-500" id="analysisModelInfo">Az önce oluşturuldu</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors" title="PDF İndir">
+                                <span class="material-symbols-outlined">download</span>
+                            </button>
+                            <button class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors" title="Paylaş">
+                                <span class="material-symbols-outlined">share</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-6 overflow-y-auto space-y-8 flex-1">
+                        <!-- Transformation Before/After Section -->
+                        <div class="hidden bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-6 shadow-lg" id="transformationContainer">
+                            <h4 class="font-bold text-white mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-yellow-400">auto_awesome</span>
+                                Hedef Vücudunuz (AI Tahmini)
+                            </h4>
+                            <div class="flex items-center justify-center gap-6">
+                                <!-- Before -->
+                                <div class="text-center">
+                                    <p class="text-gray-400 text-xs mb-2">ŞİMDİKİ</p>
+                                    <img id="beforePhoto" class="w-32 h-32 object-cover rounded-xl border-2 border-gray-600 shadow-md" />
+                                </div>
+                                <!-- Arrow -->
+                                <div class="flex flex-col items-center">
+                                    <span class="material-symbols-outlined text-4xl text-yellow-400">arrow_forward</span>
+                                    <span class="text-xs text-gray-400 mt-1">Dönüşüm</span>
+                                </div>
+                                <!-- After (Pollinations generated) -->
+                                <div class="text-center">
+                                    <p class="text-yellow-400 text-xs mb-2 font-bold">HEDEF</p>
+                                    <img id="transformationImage" class="w-32 h-32 object-cover rounded-xl border-2 border-yellow-400 shadow-md shadow-yellow-400/20" />
+                                </div>
+                            </div>
+                            <p class="text-center text-gray-400 text-xs mt-4">🎨 Pollinations.ai ile üretildi • Gerçek sonuçlar değişebilir</p>
+                        </div>
+                        
+                        <!-- Recommendation Summary -->
+                        <div class="bg-primary/5 border border-primary/10 rounded-xl p-5">
+                            <h4 class="font-bold text-primary mb-3 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-lg">star</span>
+                                Özet Tavsiye
+                            </h4>
+                            <p class="text-gray-900 leading-relaxed">
+                                Vücut tipin <strong class="text-primary">Mezomorf</strong> özelliklerine yakın görünüyor. Metabolizman hızlı çalışıyor, bu yüzden kas kütlesi kazanırken yağlanmayı minimize etmek için <span class="underline decoration-primary/30 decoration-2 underline-offset-2">Clean Bulk</span> (Temiz Büyüme) stratejisi izlemelisin.
+                            </p>
+                        </div>
+                        
+                        <!-- Diet Plan -->
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">restaurant</span>
+                                Beslenme Planı
+                            </h4>
+                            <div class="grid sm:grid-cols-3 gap-4 mb-6">
+                                <div class="bg-gray-50 p-4 rounded-xl text-center">
+                                    <div class="text-2xl font-black text-gray-900 mb-1">2800</div>
+                                    <div class="text-xs uppercase tracking-wider font-bold text-gray-500">Kalori / Gün</div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-xl text-center">
+                                    <div class="text-2xl font-black text-gray-900 mb-1">180g</div>
+                                    <div class="text-xs uppercase tracking-wider font-bold text-gray-500">Protein</div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-xl text-center">
+                                    <div class="text-2xl font-black text-gray-900 mb-1">320g</div>
+                                    <div class="text-xs uppercase tracking-wider font-bold text-gray-500">Karbonhidrat</div>
+                                </div>
+                            </div>
+                            <ul class="space-y-3">
+                                <li class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-green-500 mt-0.5 text-sm">check</span>
+                                    <span class="text-gray-700 text-sm">Kahvaltı: 3 Yumurta, 80g Yulaf, 1 Muz</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-green-500 mt-0.5 text-sm">check</span>
+                                    <span class="text-gray-700 text-sm">Öğle: 200g Tavuk Göğsü, 250g Pirinç, Bol Yeşillik</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="material-symbols-outlined text-green-500 mt-0.5 text-sm">check</span>
+                                    <span class="text-gray-700 text-sm">Ara Öğün: 1 Ölçek Whey Protein, 30g Ceviz</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Workout Plan -->
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary">fitness_center</span>
+                                Antrenman Programı
+                            </h4>
+                            <div class="bg-gray-50 rounded-xl overflow-hidden">
+                                <div class="h-32 bg-gradient-to-r from-primary to-orange-500 flex items-center justify-center">
+                                    <span class="text-white font-bold text-xl drop-shadow-md">Hipertrofi Odaklı (4 Gün)</span>
+                                </div>
+                                <div class="p-5 space-y-4">
+                                    <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+                                        <span class="font-medium text-gray-900">Pazartesi</span>
+                                        <span class="text-sm text-gray-500">Göğüs & Triceps</span>
+                                    </div>
+                                    <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+                                        <span class="font-medium text-gray-900">Salı</span>
+                                        <span class="text-sm text-gray-500">Sırt & Biceps</span>
+                                    </div>
+                                    <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+                                        <span class="font-medium text-gray-900">Perşembe</span>
+                                        <span class="text-sm text-gray-500">Omuz & Bacak</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-medium text-gray-900">Cuma</span>
+                                        <span class="text-sm text-gray-500">Tüm Vücut (Hafif)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Ask More Input -->
+                    <div class="p-4 border-t border-gray-100 bg-white">
+                        <div class="relative">
+                            <input class="w-full bg-gray-50 border border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary/20 rounded-xl pl-4 pr-12 py-3 placeholder-gray-400 text-sm shadow-sm" placeholder="Sonuçlar hakkında AI'ya soru sor..." type="text"/>
+                            <button class="absolute right-2 top-2 p-1.5 bg-primary rounded-lg text-white hover:bg-primary/90 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">send</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('ai-form');
+    const emptyState = document.getElementById('empty-state');
+    const aiResponse = document.getElementById('ai-response');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnContent = submitBtn.innerHTML;
+    
+    // Photo upload elements
+    const imageInput = document.getElementById('image');
+    const photoPlaceholder = document.getElementById('photoPlaceholder');
+    const photoPreview = document.getElementById('photoPreview');
+    const photoPreviewImg = document.getElementById('photoPreviewImg');
+    
+    let selectedFile = null;
+    
+    // Simple file change handler
+    imageInput.onchange = function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            // Validate size
+            if (file.size > 4 * 1024 * 1024) {
+                alert('Dosya 4MB\'dan büyük olamaz!');
+                imageInput.value = '';
+                return;
+            }
+            
+            selectedFile = file;
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                photoPreviewImg.src = e.target.result;
+                photoPlaceholder.classList.add('hidden');
+                photoPreview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+            console.log('File selected:', file.name);
+        }
+    };
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Form validasyonu
+        const bodyType = document.getElementById('bodyType').value;
+        const goal = document.getElementById('goal').value;
+        
+        if (!bodyType || !goal) {
+            showToast('Lütfen vücut tipi ve hedef seçiniz.', 'error');
+            return;
+        }
+        
+        // Loading state
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+        
+        const hasImage = selectedFile !== null;
+        submitBtn.innerHTML = `
+            <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+            <span>${hasImage ? '🖼️ Vision AI analiz yapıyor...' : 'AI analiz yapıyor...'}</span>
+        `;
+
+        try {
+            let response;
+            
+            if (hasImage) {
+                // Vision AI - FormData ile gönder
+                const formData = new FormData();
+                formData.append('bodyType', bodyType);
+                formData.append('goal', goal);
+                formData.append('image', selectedFile);
+                
+                response = await fetch('/AI/GenerateVisionRecommendation', {
+                    method: 'POST',
+                    body: formData
+                });
+            } else {
+                // Text-only AI - JSON ile gönder
+                response = await fetch('/AI/GenerateRecommendation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        bodyType: bodyType,
+                        goal: goal,
+                        height: 0,
+                        weight: 0,
+                        bodyFatPct: null
+                    })
+                });
+            }
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Başarılı yanıt - AI response'u göster
+                const aiContent = document.querySelector('#ai-response .overflow-y-auto');
+                if (aiContent) {
+                    aiContent.innerHTML = formatAIResponse(data.recommendationText);
+                }
+                
+                // Yüklenen fotoğrafı yanıt alanında göster
+                const responsePhotoContainer = document.getElementById('responsePhotoContainer');
+                const responsePhoto = document.getElementById('responsePhoto');
+                const analysisModelInfo = document.getElementById('analysisModelInfo');
+                
+                if (hasImage && photoPreviewImg && photoPreviewImg.src) {
+                    // Yüklenen fotoğrafı response'a kopyala
+                    if (responsePhoto) responsePhoto.src = photoPreviewImg.src;
+                    if (responsePhotoContainer) responsePhotoContainer.classList.remove('hidden');
+                    if (analysisModelInfo) analysisModelInfo.textContent = '🖼️ Vision AI ile analiz edildi';
+                } else {
+                    if (responsePhotoContainer) responsePhotoContainer.classList.add('hidden');
+                    if (analysisModelInfo) analysisModelInfo.textContent = '🧠 Text AI ile analiz edildi';
+                }
+                
+                // Model bilgisini göster
+                const modelInfo = '🧠 Text AI (Llama 3.3 70B)';
+                
+                emptyState.classList.add('hidden');
+                aiResponse.classList.remove('hidden');
+                showToast(`${modelInfo} analizi tamamlandı!`, 'success');
+                
+                // Pollinations'dan görüntü üret (her zaman)
+                fetchTransformationImage(goal);
+            } else {
+                showToast(data.errorMessage || 'Bir hata oluştu', 'error');
+            }
+        } catch (error) {
+            console.error('AI request error:', error);
+            showToast('Sunucu ile bağlantı kurulamadı', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            submitBtn.innerHTML = originalBtnContent;
+        }
+    });
+    
+    // Ayrı fonksiyon: Pollinations'dan dönüşüm görüntüsü al (async)
+    async function fetchTransformationImage(goal) {
+        console.log('fetchTransformationImage called with goal:', goal);
+        
+        // Dinamik olarak transformation container oluştur
+        const aiContent = document.querySelector('#ai-response .overflow-y-auto');
+        if (!aiContent) {
+            console.error('AI content area not found');
+            return;
+        }
+        
+        // Varsa eskiyi kaldır
+        const existing = document.getElementById('transformationContainer');
+        if (existing) existing.remove();
+        
+        // Kullanıcı fotoğrafı varsa al
+        const userPhotoSrc = (photoPreviewImg && photoPreviewImg.src) ? photoPreviewImg.src : '';
+        const hasUserPhoto = userPhotoSrc && userPhotoSrc.startsWith('data:');
+        
+        // Transformation container HTML oluştur
+        const containerHTML = `
+            <div class="bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-6 shadow-lg mb-6" id="transformationContainer">
+                <h4 class="font-bold text-white mb-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-yellow-400">auto_awesome</span>
+                    Hedef Vücudunuz (AI Tahmini)
+                </h4>
+                <div class="flex items-center justify-center gap-6">
+                    ${hasUserPhoto ? `
+                    <div class="text-center">
+                        <p class="text-gray-400 text-xs mb-2">ŞİMDİKİ</p>
+                        <img id="beforePhoto" class="w-32 h-32 object-cover rounded-xl border-2 border-gray-600 shadow-md" src="${userPhotoSrc}" />
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="material-symbols-outlined text-4xl text-yellow-400">arrow_forward</span>
+                        <span class="text-xs text-gray-400 mt-1">Dönüşüm</span>
+                    </div>
+                    ` : ''}
+                    <div class="text-center">
+                        <p class="text-yellow-400 text-xs mb-2 font-bold">HEDEF</p>
+                        <img id="transformationImage" class="w-32 h-32 object-cover rounded-xl border-2 border-yellow-400 shadow-md shadow-yellow-400/20 animate-pulse bg-gray-700" alt="Yükleniyor..." />
+                    </div>
+                </div>
+                <p class="text-center text-gray-400 text-xs mt-4">🎨 Görüntü oluşturuluyor...</p>
+            </div>
+        `;
+        
+        // Container'ı en başa ekle
+        aiContent.insertAdjacentHTML('afterbegin', containerHTML);
+        
+        try {
+            showToast('🎨 Hedef vücut görseli oluşturuluyor...', 'info');
+            
+            const response = await fetch('/AI/GenerateTransformationImage', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ goal: goal })
+            });
+            
+            const data = await response.json();
+            console.log('Pollinations response:', data);
+            
+            const transformationImage = document.getElementById('transformationImage');
+            const transformationContainer = document.getElementById('transformationContainer');
+            
+            if (data.success && data.imageBase64 && transformationImage) {
+                transformationImage.src = 'data:image/jpeg;base64,' + data.imageBase64;
+                transformationImage.alt = 'Hedef Vücut';
+                transformationImage.classList.remove('animate-pulse', 'bg-gray-700');
+                // Footer mesajını güncelle
+                const footer = transformationContainer.querySelector('p:last-child');
+                if (footer) footer.textContent = '🎨 Pollinations.ai ile üretildi • Gerçek sonuçlar değişebilir';
+                showToast('🎨 Hedef vücut görseli hazır!', 'success');
+            } else {
+                if (transformationContainer) transformationContainer.remove();
+                console.warn('Transformation image failed:', data.error);
+            }
+        } catch (error) {
+            const transformationContainer = document.getElementById('transformationContainer');
+            if (transformationContainer) transformationContainer.remove();
+            console.error('Transformation image error:', error);
+        }
+    }
+
+    // AI yanıtını HTML'e çevir (Markdown desteği)
+    function formatAIResponse(markdown) {
+        if (!markdown) return '<p>Yanıt alınamadı.</p>';
+        
+        // Basit markdown çevirici
+        let html = markdown
+            // Headings
+            .replace(/^## (.+)$/gm, '<h3 class="text-lg font-bold text-gray-900 mb-3 mt-6 flex items-center gap-2">$1</h3>')
+            .replace(/^### (.+)$/gm, '<h4 class="font-semibold text-gray-800 mb-2 mt-4">$1</h4>')
+            // Bold
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="text-primary">$1</strong>')
+            // Lists
+            .replace(/^- (.+)$/gm, '<li class="flex items-start gap-2 mb-1"><span class="text-green-500">•</span><span>$1</span></li>')
+            // Line breaks
+            .replace(/\n\n/g, '</p><p class="mb-3">')
+            .replace(/\n/g, '<br/>');
+        
+        return `<div class="prose max-w-none"><p class="mb-3">${html}</p></div>`;
+    }
+});
+</script>

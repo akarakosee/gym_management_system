@@ -1,0 +1,889 @@
+@{
+    Layout = "~/Views/Shared/_MemberLayout.cshtml";
+    ViewData["Title"] = "Randevu Al";
+    ViewData["Subtitle"] = "Fitness yolculuğunuza profesyonel bir adım atın";
+}
+
+<form asp-controller="Appointment" asp-action="Create" method="post" id="appointmentForm">
+    <input type="hidden" id="selectedService" name="Service" value="">
+    <input type="hidden" id="selectedServiceDuration" name="Duration" value="">
+    <input type="hidden" id="selectedServicePrice" name="Price" value="">
+    <input type="hidden" id="selectedTrainerId" name="TrainerId" value="">
+    <input type="hidden" id="selectedTrainerName" name="TrainerName" value="">
+    <input type="hidden" id="selectedDate" name="Date" value="">
+    <input type="hidden" id="selectedTime" name="StartTime" value="">
+
+<div class="flex flex-col gap-6">
+    <!-- Stepper -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-center justify-between relative">
+            <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-100 -z-10 rounded-full"></div>
+            <div id="progressLine" class="absolute top-1/2 left-0 w-0 h-1 bg-primary -z-10 rounded-full transition-all duration-300"></div>
+            
+            <!-- Step 1 -->
+            <div id="step1Indicator" class="flex flex-col items-center gap-2 cursor-pointer" onclick="goToStep(1)">
+                <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold ring-4 ring-white">
+                    1
+                </div>
+                <span class="text-xs font-bold text-primary">Hizmet</span>
+            </div>
+            <!-- Step 2 -->
+            <div id="step2Indicator" class="flex flex-col items-center gap-2 cursor-pointer opacity-50" onclick="goToStep(2)">
+                <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold ring-4 ring-white">
+                    2
+                </div>
+                <span class="text-xs font-medium text-gray-500">Antrenör</span>
+            </div>
+            <!-- Step 3 -->
+            <div id="step3Indicator" class="flex flex-col items-center gap-2 cursor-pointer opacity-50" onclick="goToStep(3)">
+                <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold ring-4 ring-white">
+                    3
+                </div>
+                <span class="text-xs font-medium text-gray-500">Tarih & Saat</span>
+            </div>
+            <!-- Step 4 -->
+            <div id="step4Indicator" class="flex flex-col items-center gap-2 opacity-50">
+                <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold ring-4 ring-white">
+                    4
+                </div>
+                <span class="text-xs font-medium text-gray-400">Özet</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Step 1: Service Selection -->
+    <div id="step1Content" class="bg-white rounded-xl shadow-sm border-2 border-primary/20 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold flex items-center gap-2 text-primary">
+                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white text-xs">1</span>
+                Hizmet Seçimi
+            </h3>
+            <span class="text-sm text-red-500 font-medium">* Zorunlu</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="serviceCards">
+            @{
+                var services = ViewBag.Services as List<FitnessCenter.Web.Models.ServiceModel> ?? new List<FitnessCenter.Web.Models.ServiceModel>();
+                var serviceColors = new Dictionary<string, (string bg, string text)> {
+                    {"primary", ("bg-orange-50", "text-orange-600")},
+                    {"green", ("bg-green-50", "text-green-600")},
+                    {"blue", ("bg-blue-50", "text-blue-600")},
+                    {"purple", ("bg-purple-50", "text-purple-600")},
+                    {"orange", ("bg-orange-50", "text-orange-600")},
+                    {"red", ("bg-red-50", "text-red-600")}
+                };
+            }
+            @foreach (var service in services) {
+                var svcColors = serviceColors.ContainsKey(service.Color) ? serviceColors[service.Color] : serviceColors["primary"];
+                <div class="service-card relative p-5 rounded-xl border-2 border-gray-200 bg-white flex flex-col gap-3 cursor-pointer hover:border-primary/50 transition-all"
+                     data-service="@service.Name" data-duration="@service.Duration" data-price="@service.Price" data-icon="@service.Icon">
+                    <div class="check-icon hidden absolute top-4 right-4 text-primary">
+                        <span class="material-symbols-outlined">check_circle</span>
+                    </div>
+                    <div class="w-12 h-12 rounded-full @svcColors.bg flex items-center justify-center @svcColors.text">
+                        <span class="material-symbols-outlined">@service.Icon</span>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg text-gray-900">@service.Name</h4>
+                        <p class="text-gray-500 text-sm">@service.Description</p>
+                    </div>
+                    <div class="pt-2 border-t border-gray-100 flex justify-between items-center mt-auto">
+                        <span class="text-sm font-medium bg-gray-100 px-2 py-1 rounded">@service.Duration dk</span>
+                        <span class="font-bold text-lg">@service.Price.ToString("N0")₺</span>
+                    </div>
+                </div>
+            }
+            @if (services.Count == 0) {
+                <div class="col-span-3 text-center py-8 text-gray-500">
+                    <span class="material-symbols-outlined text-4xl mb-2 block">category</span>
+                    Henüz aktif hizmet bulunmuyor.
+                </div>
+            }
+        </div>
+        <div class="mt-4 flex justify-end">
+            <button type="button" onclick="nextStep()" class="px-6 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 transition-colors">
+                Devam Et <span class="material-symbols-outlined text-sm align-middle">arrow_forward</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Step 2: Trainer Selection -->
+    <div id="step2Content" class="hidden bg-white rounded-xl shadow-sm border-2 border-primary/20 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold flex items-center gap-2 text-primary">
+                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white text-xs">2</span>
+                Antrenör Seçimi
+            </h3>
+            <span class="text-sm text-red-500 font-medium">* Zorunlu</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="trainerCards">
+            @{
+                var trainers = ViewBag.Trainers as List<FitnessCenter.Web.Models.TrainerModel> ?? new List<FitnessCenter.Web.Models.TrainerModel>();
+                var colors = new[] { "blue", "pink", "green", "purple", "orange", "teal" };
+                var colorIndex = 0;
+            }
+            @foreach (var trainer in trainers.Where(t => t.Status == "Aktif"))
+            {
+                var color = colors[colorIndex % colors.Length];
+                var initials = trainer.Name.Length >= 2 
+                    ? trainer.Name.Substring(0, 1).ToUpper() + (trainer.Name.Contains(" ") 
+                        ? trainer.Name.Split(' ').Last().Substring(0, 1).ToUpper() 
+                        : trainer.Name.Substring(1, 1).ToUpper())
+                    : trainer.Name.Substring(0, 1).ToUpper();
+                var specialty = string.Join(", ", trainer.Specialties ?? new List<string>());
+                
+                <div class="trainer-card relative rounded-xl overflow-hidden border-2 border-gray-200 cursor-pointer hover:shadow-md transition-all"
+                     data-trainer-id="@trainer.Id" data-trainer-name="@trainer.Name" data-trainer-specialty="@specialty">
+                    <div class="check-icon hidden absolute top-2 right-2 z-10 bg-white rounded-full p-1 text-primary shadow-sm">
+                        <span class="material-symbols-outlined text-sm">check</span>
+                    </div>
+                    <div class="h-32 bg-@(color)-50 flex items-center justify-center">
+                        <span class="text-4xl font-bold text-@(color)-600">@initials</span>
+                    </div>
+                    <div class="p-3 bg-white">
+                        <h4 class="font-bold text-gray-900">@trainer.Name</h4>
+                        <p class="text-xs text-gray-500">@specialty</p>
+                    </div>
+                </div>
+                colorIndex++;
+            }
+        </div>
+        <div class="mt-4 flex justify-between">
+            <button type="button" onclick="prevStep()" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-50 transition-colors">
+                <span class="material-symbols-outlined text-sm align-middle">arrow_back</span> Geri
+            </button>
+            <button type="button" onclick="nextStep()" class="px-6 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 transition-colors">
+                Devam Et <span class="material-symbols-outlined text-sm align-middle">arrow_forward</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Step 3: Date & Time -->
+    <div id="step3Content" class="hidden bg-white rounded-xl shadow-sm border-2 border-primary/20 p-6">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-4 mb-6">
+            <h3 class="text-lg font-bold flex items-center gap-2 text-primary">
+                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white text-xs shadow-sm">3</span>
+                Tarih ve Saat Seçimi
+            </h3>
+        </div>
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Calendar Side -->
+            <div class="flex-1">
+                <div class="flex items-center justify-between px-2 mb-4">
+                    <button type="button" onclick="prevMonth()" class="p-2 hover:bg-gray-100 rounded-full text-gray-500 transition-colors">
+                        <span class="material-symbols-outlined">chevron_left</span>
+                    </button>
+                    <span id="currentMonth" class="font-bold text-lg"></span>
+                    <button type="button" onclick="nextMonth()" class="p-2 hover:bg-gray-100 rounded-full text-gray-900 transition-colors">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
+                </div>
+                <!-- Days of Week -->
+                <div class="grid grid-cols-7 text-center mb-2">
+                    <span class="text-xs font-bold text-gray-500 uppercase">Pzt</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Sal</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Çar</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Per</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Cum</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Cmt</span>
+                    <span class="text-xs font-bold text-gray-500 uppercase">Paz</span>
+                </div>
+                <!-- Days Grid -->
+                <div id="calendarDays" class="grid grid-cols-7 gap-y-2 gap-x-1 text-center">
+                    <!-- Days will be generated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Divider -->
+            <div class="w-full h-px lg:w-px lg:h-auto bg-gray-100"></div>
+            
+            <!-- Time Slots Side -->
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-bold text-gray-900">Müsait Saatler</h4>
+                    <span id="selectedDateDisplay" class="text-sm text-gray-500">Tarih seçin</span>
+                </div>
+                <div id="timeSlots" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Time slots will be generated by JavaScript -->
+                    <p class="col-span-3 text-gray-400 text-center py-4">Önce bir tarih seçin</p>
+                </div>
+                
+                <!-- Conflict Warning Area -->
+                <div id="conflictWarning" class="hidden mt-4 p-4 bg-red-50 border border-red-200 rounded-xl">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-red-600 text-xl">warning</span>
+                        <div class="flex-1">
+                            <p id="conflictMessage" class="font-semibold text-red-800 mb-2"></p>
+                            <div id="alternativeTrainers" class="hidden mb-2">
+                                <p class="text-sm text-gray-600 mb-1">Aynı saatte müsait antrenörler:</p>
+                                <div id="alternativeTrainersList" class="flex flex-wrap gap-2"></div>
+                                <div id="allTrainersFullMessage" class="hidden mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <p class="text-sm text-blue-800 flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-blue-600 text-base">info</span>
+                                        Seçilen saat için tüm antrenörler dolu.
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="alternativeTimes" class="hidden">
+                                <p class="text-sm text-gray-600 mb-1">Aynı antrenör için müsait saatler:</p>
+                                <div id="alternativeTimesList" class="flex flex-wrap gap-2"></div>
+                                <div id="allTimesFullMessage" class="hidden mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <p class="text-sm text-blue-800 flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-blue-600 text-base">info</span>
+                                        Bu antrenörün seçilen günde tüm saatleri dolu.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 p-3 bg-blue-50 rounded-xl flex gap-3 items-start">
+                    <span class="material-symbols-outlined text-blue-600 mt-0.5">info</span>
+                    <p class="text-xs text-blue-800 leading-relaxed">
+                        Seçilen saatten 24 saat öncesine kadar ücretsiz iptal edebilirsiniz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 flex justify-between">
+            <button type="button" onclick="prevStep()" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-50 transition-colors">
+                <span class="material-symbols-outlined text-sm align-middle">arrow_back</span> Geri
+            </button>
+            <button type="button" onclick="nextStep()" class="px-6 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 transition-colors">
+                Özete Git <span class="material-symbols-outlined text-sm align-middle">arrow_forward</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Step 4: Summary Card -->
+    <div id="step4Content" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="text-lg font-bold">Randevu Özeti</h3>
+            <span id="summaryStatus" class="text-xs bg-yellow-100 text-yellow-700 font-bold px-2 py-1 rounded-md">Onay Bekliyor</span>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                    <span class="material-symbols-outlined">fitness_center</span>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Hizmet</p>
+                    <p id="summaryService" class="font-bold text-gray-900">Seçilmedi</p>
+                    <p id="summaryDuration" class="text-sm text-gray-500">-</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Antrenör</p>
+                    <p id="summaryTrainer" class="font-bold text-gray-900">Seçilmedi</p>
+                    <p id="summaryTrainerSpec" class="text-sm text-gray-500">-</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                    <span class="material-symbols-outlined">calendar_month</span>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Tarih</p>
+                    <p id="summaryDate" class="font-bold text-gray-900">Seçilmedi</p>
+                    <p id="summaryTime" class="text-sm text-gray-500">-</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined">payments</span>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Toplam Tutar</p>
+                    <p id="summaryPrice" class="font-bold text-xl text-primary">0₺</p>
+                    <p class="text-xs text-gray-500">KDV Dahil</p>
+                </div>
+            </div>
+        </div>
+        <div class="p-6 bg-gray-50 flex justify-between">
+            <button type="button" onclick="prevStep()" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition-colors">
+                <span class="material-symbols-outlined text-sm align-middle">arrow_back</span> Düzenle
+            </button>
+            <button type="submit" class="px-10 py-3 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
+                Randevu Oluştur
+                <span class="material-symbols-outlined text-lg">check</span>
+            </button>
+        </div>
+    </div>
+</div>
+</form>
+
+@section Scripts {
+<script>
+    // State
+    let currentStep = 1;
+    let selectedService = null;
+    let selectedTrainer = null;
+    let selectedDate = null;
+    let selectedTime = null;
+    // Bugünün tarihini al - her zaman güncel tarihle başla
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Saati sıfırla
+    let currentYear = today.getFullYear();
+    let currentMonthIndex = today.getMonth();
+    const minYear = today.getFullYear();
+    const minMonth = today.getMonth();
+    
+    // HAFTALIK KISITLAMA: Bu haftanın Pazartesi ve Pazar günlerini hesapla
+    function getWeekBounds() {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        const dayOfWeek = now.getDay(); // 0 = Pazar, 1 = Pazartesi, ...
+        
+        // Pazartesi'yi bul (dayOfWeek = 1 için 0, Pazar = 0 için -6)
+        const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() + daysToMonday);
+        
+        // Pazar'ı bul (Pazartesi + 6 gün)
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        
+        return { weekStart, weekEnd };
+    }
+    
+    const { weekStart, weekEnd } = getWeekBounds();
+
+    const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const availableTimes = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        initServiceCards();
+        initTrainerCards();
+        generateCalendar();
+        updateStepIndicators();
+    });
+
+    // Service Card Selection
+    function initServiceCards() {
+        document.querySelectorAll('.service-card').forEach(card => {
+            card.addEventListener('click', function() {
+                // Remove selection from all
+                document.querySelectorAll('.service-card').forEach(c => {
+                    c.classList.remove('border-primary', 'bg-primary/5');
+                    c.classList.add('border-gray-200');
+                    c.querySelector('.check-icon')?.classList.add('hidden');
+                });
+                
+                // Select this one
+                this.classList.add('border-primary', 'bg-primary/5');
+                this.classList.remove('border-gray-200');
+                
+                // Show check icon
+                let checkIcon = this.querySelector('.check-icon');
+                if (!checkIcon) {
+                    checkIcon = document.createElement('div');
+                    checkIcon.className = 'check-icon absolute top-4 right-4 text-primary';
+                    checkIcon.innerHTML = '<span class="material-symbols-outlined">check_circle</span>';
+                    this.style.position = 'relative';
+                    this.appendChild(checkIcon);
+                }
+                checkIcon.classList.remove('hidden');
+                
+                selectedService = {
+                    name: this.dataset.service,
+                    duration: this.dataset.duration,
+                    price: this.dataset.price,
+                    icon: this.dataset.icon
+                };
+                
+                // Update hidden fields
+                document.getElementById('selectedService').value = selectedService.name;
+                document.getElementById('selectedServiceDuration').value = selectedService.duration;
+                document.getElementById('selectedServicePrice').value = selectedService.price;
+                
+                updateSummary();
+            });
+        });
+    }
+
+    // Trainer Card Selection
+    function initTrainerCards() {
+        document.querySelectorAll('.trainer-card').forEach(card => {
+            card.addEventListener('click', function() {
+                // Remove selection from all
+                document.querySelectorAll('.trainer-card').forEach(c => {
+                    c.classList.remove('border-primary', 'shadow-md');
+                    c.classList.add('border-gray-200');
+                    c.querySelector('.check-icon')?.classList.add('hidden');
+                });
+                
+                // Select this one
+                this.classList.add('border-primary', 'shadow-md');
+                this.classList.remove('border-gray-200');
+                
+                // Show check icon
+                let checkIcon = this.querySelector('.check-icon');
+                if (!checkIcon) {
+                    checkIcon = document.createElement('div');
+                    checkIcon.className = 'check-icon absolute top-2 right-2 z-10 bg-white rounded-full p-1 text-primary shadow-sm';
+                    checkIcon.innerHTML = '<span class="material-symbols-outlined text-sm">check</span>';
+                    this.style.position = 'relative';
+                    this.appendChild(checkIcon);
+                }
+                checkIcon.classList.remove('hidden');
+                
+                selectedTrainer = {
+                    id: this.dataset.trainerId,
+                    name: this.dataset.trainerName,
+                    specialty: this.dataset.trainerSpecialty
+                };
+                
+                // Update hidden fields
+                document.getElementById('selectedTrainerId').value = selectedTrainer.id;
+                document.getElementById('selectedTrainerName').value = selectedTrainer.name;
+                
+                updateSummary();
+            });
+        });
+    }
+
+    // Calendar Functions
+    function generateCalendar() {
+        const container = document.getElementById('calendarDays');
+        container.innerHTML = '';
+        
+        const firstDay = new Date(currentYear, currentMonthIndex, 1);
+        const lastDay = new Date(currentYear, currentMonthIndex + 1, 0);
+        const today = new Date();
+        
+        // Adjust for Monday start (0 = Monday in our grid)
+        let startDay = firstDay.getDay() - 1;
+        if (startDay < 0) startDay = 6;
+        
+        // Add empty cells for days before first of month
+        for (let i = 0; i < startDay; i++) {
+            container.innerHTML += '<span class="p-2"></span>';
+        }
+        
+        // Add day buttons
+        for (let day = 1; day <= lastDay.getDate(); day++) {
+            const date = new Date(currentYear, currentMonthIndex, day);
+            date.setHours(0, 0, 0, 0);
+            
+            // Bugünün tarihini de kontrol et
+            const todayDate = new Date();
+            todayDate.setHours(0, 0, 0, 0);
+            
+            // Bugünden ÖNCE mi? (bugün dahil değil - bugün seçilebilir)
+            const isPast = date.getTime() < todayDate.getTime();
+            const isSelected = selectedDate && date.toDateString() === selectedDate.toDateString();
+            
+            // HAFTALIK KISITLAMA: Sadece bu hafta içindeki günler seçilebilir
+            const isOutsideWeek = date.getTime() < weekStart.getTime() || date.getTime() > weekEnd.getTime();
+            const isDisabled = isPast || isOutsideWeek;
+            
+            let classes = 'day-btn h-10 w-10 mx-auto flex items-center justify-center rounded-full text-sm transition-colors ';
+            
+            if (isDisabled) {
+                classes += 'text-gray-300 cursor-not-allowed';
+            } else if (isSelected) {
+                classes += 'bg-primary text-white font-bold shadow-md scale-110';
+            } else {
+                classes += 'hover:bg-gray-100 text-gray-900 font-medium cursor-pointer';
+            }
+            
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = classes;
+            btn.textContent = day;
+            btn.disabled = isDisabled;
+            
+            // Hafta dışı günler için tooltip
+            if (isOutsideWeek && !isPast) {
+                btn.title = 'Sadece bu hafta için randevu alabilirsiniz';
+            }
+            
+            if (!isDisabled) {
+                btn.onclick = () => selectDate(day);
+            }
+            
+            container.appendChild(btn);
+        }
+        
+        // Update month display
+        document.getElementById('currentMonth').textContent = `${months[currentMonthIndex]} ${currentYear}`;
+    }
+
+    function prevMonth() {
+        // Geçmiş aylara gitmeyi engelle
+        if (currentYear === minYear && currentMonthIndex === minMonth) {
+            return; // Zaten minimum aydayız
+        }
+        
+        currentMonthIndex--;
+        if (currentMonthIndex < 0) {
+            currentMonthIndex = 11;
+            currentYear--;
+        }
+        generateCalendar();
+    }
+
+    function nextMonth() {
+        currentMonthIndex++;
+        if (currentMonthIndex > 11) {
+            currentMonthIndex = 0;
+            currentYear++;
+        }
+        generateCalendar();
+    }
+
+    function selectDate(day) {
+        selectedDate = new Date(currentYear, currentMonthIndex, day);
+        selectedDate.setHours(0, 0, 0, 0);
+        generateCalendar();
+        
+        // Tarih değiştiğinde, seçili saat geçmiş mi kontrol et
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+        const isToday = selectedDate.getTime() === todayDate.getTime();
+        
+        if (isToday && selectedTime) {
+            const now = new Date();
+            const [hour, minute] = selectedTime.split(':').map(Number);
+            const isPastTime = hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes());
+            
+            if (isPastTime) {
+                // Seçili saat geçmiş, sıfırla
+                selectedTime = null;
+                document.getElementById('selectedTime').value = '';
+            }
+        }
+        
+        generateTimeSlots();
+        
+        // Update hidden field
+        const dateStr = `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        document.getElementById('selectedDate').value = dateStr;
+        
+        // Update display
+        document.getElementById('selectedDateDisplay').textContent = `${day} ${months[currentMonthIndex]} ${currentYear}`;
+        
+        // Reset conflict warning when date changes
+        const conflictWarning = document.getElementById('conflictWarning');
+        conflictWarning.classList.add('hidden');
+        
+        // If a time is still selected, re-check availability for the new date
+        if (selectedTime) {
+            checkAvailability();
+        }
+        
+        updateSummary();
+    }
+
+    function generateTimeSlots() {
+        const container = document.getElementById('timeSlots');
+        container.innerHTML = '';
+        
+        // Bugün mü kontrol et
+        const todayDate = new Date();
+        todayDate.setHours(0, 0, 0, 0);
+        const isToday = selectedDate && selectedDate.getTime() === todayDate.getTime();
+        const currentHour = new Date().getHours();
+        const currentMinute = new Date().getMinutes();
+        
+        availableTimes.forEach(time => {
+            const isSelected = selectedTime === time;
+            
+            // Bugün için geçmiş saatleri kontrol et
+            const [hour, minute] = time.split(':').map(Number);
+            const isPastTime = isToday && (hour < currentHour || (hour === currentHour && minute <= currentMinute));
+            
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.time = time;
+            
+            if (isPastTime) {
+                // Geçmiş saat - deaktif
+                btn.className = 'flex items-center justify-center py-2 px-4 rounded-xl border border-gray-200 bg-gray-100 text-gray-400 text-sm cursor-not-allowed';
+                btn.disabled = true;
+                btn.title = 'Bu saat geçmiş';
+            } else if (isSelected) {
+                btn.className = 'flex items-center justify-center py-2 px-4 rounded-xl border-2 border-primary bg-primary text-white font-bold text-sm shadow-md';
+            } else {
+                btn.className = 'time-btn flex items-center justify-center py-2 px-4 rounded-xl border border-gray-200 hover:border-primary hover:text-primary bg-white transition-colors text-sm cursor-pointer';
+            }
+            
+            if (!isPastTime) {
+                btn.onclick = function() { selectTime(time); };
+            }
+            btn.innerHTML = time + (isSelected ? ' <span class="material-symbols-outlined text-sm ml-1">check</span>' : '');
+            container.appendChild(btn);
+        });
+    }
+
+    function selectTime(time) {
+        selectedTime = time;
+        generateTimeSlots();
+        
+        // Update hidden field
+        document.getElementById('selectedTime').value = time;
+        
+        // Check availability
+        checkAvailability();
+        
+        updateSummary();
+    }
+
+    // Check availability via API
+    async function checkAvailability() {
+        if (!selectedTrainer || !selectedDate || !selectedTime || !selectedService) {
+            return;
+        }
+        
+        const dateStr = document.getElementById('selectedDate').value;
+        const service = selectedService.name;
+        
+        try {
+            const response = await fetch(`/Appointment/CheckAvailability?trainerId=${selectedTrainer.id}&date=${dateStr}&startTime=${selectedTime}&service=${encodeURIComponent(service)}`);
+            const data = await response.json();
+            
+            const warningDiv = document.getElementById('conflictWarning');
+            const messageEl = document.getElementById('conflictMessage');
+            const altTrainersDiv = document.getElementById('alternativeTrainers');
+            const altTrainersList = document.getElementById('alternativeTrainersList');
+            const altTimesDiv = document.getElementById('alternativeTimes');
+            const altTimesList = document.getElementById('alternativeTimesList');
+            
+            if (!data.available) {
+                // Show conflict warning
+                messageEl.textContent = data.message;
+                warningDiv.classList.remove('hidden');
+                
+                // Show alternative trainers (only for trainer conflict, NOT for member conflict)
+                const allTrainersFullMsg = document.getElementById('allTrainersFullMessage');
+                if (data.memberConflict) {
+                    // Member has conflict - hide alternative trainers section entirely
+                    altTrainersDiv.classList.add('hidden');
+                } else if (data.availableTrainers && data.availableTrainers.length > 0) {
+                    altTrainersList.innerHTML = '';
+                    data.availableTrainers.forEach(t => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm font-medium hover:bg-green-200 transition-colors';
+                        btn.textContent = t.name;
+                        btn.onclick = () => selectAlternativeTrainer(t.id, t.name);
+                        altTrainersList.appendChild(btn);
+                    });
+                    altTrainersDiv.classList.remove('hidden');
+                    allTrainersFullMsg.classList.add('hidden');
+                } else {
+                    // No alternative trainers - show "all trainers full" message
+                    altTrainersList.innerHTML = '';
+                    altTrainersDiv.classList.remove('hidden');
+                    allTrainersFullMsg.classList.remove('hidden');
+                }
+                
+                // Show alternative times
+                const allTimesFullMsg = document.getElementById('allTimesFullMessage');
+                if (data.alternativeTimes && data.alternativeTimes.length > 0) {
+                    altTimesList.innerHTML = '';
+                    data.alternativeTimes.forEach(time => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium hover:bg-blue-200 transition-colors';
+                        btn.textContent = time;
+                        btn.onclick = () => selectAlternativeTime(time);
+                        altTimesList.appendChild(btn);
+                    });
+                    altTimesDiv.classList.remove('hidden');
+                    allTimesFullMsg.classList.add('hidden');
+                } else {
+                    // No alternative times - show "all times full" message
+                    altTimesList.innerHTML = '';
+                    altTimesDiv.classList.remove('hidden');
+                    allTimesFullMsg.classList.remove('hidden');
+                }
+            } else {
+                // Hide conflict warning
+                warningDiv.classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Availability check failed:', error);
+        }
+    }
+    
+    function selectAlternativeTrainer(id, name) {
+        // Update trainer selection
+        selectedTrainer = { id, name };
+        document.getElementById('selectedTrainerId').value = id;
+        document.getElementById('selectedTrainerName').value = name;
+        
+        // Re-check availability
+        checkAvailability();
+        updateSummary();
+    }
+    
+    function selectAlternativeTime(time) {
+        selectedTime = time;
+        document.getElementById('selectedTime').value = time;
+        generateTimeSlots();
+        
+        // Re-check availability
+        checkAvailability();
+        updateSummary();
+    }
+
+    // Step Navigation with Validation
+    function nextStep() {
+        // Validate current step before proceeding
+        if (currentStep === 1 && !selectedService) {
+            showError('Lütfen bir hizmet seçin.');
+            return;
+        }
+        if (currentStep === 2 && !selectedTrainer) {
+            showError('Lütfen bir antrenör seçin.');
+            return;
+        }
+        if (currentStep === 3 && (!selectedDate || !selectedTime)) {
+            showError('Lütfen tarih ve saat seçin.');
+            return;
+        }
+        
+        // Check for conflict before proceeding to step 4
+        if (currentStep === 3) {
+            const conflictDiv = document.getElementById('conflictWarning');
+            if (conflictDiv && !conflictDiv.classList.contains('hidden')) {
+                showError('Seçilen saat dolu! Lütfen alternatif bir saat veya antrenör seçin.');
+                return;
+            }
+        }
+        
+        hideError();
+        if (currentStep < 4) {
+            currentStep++;
+            updateStepVisibility();
+            updateStepIndicators();
+        }
+    }
+    
+    function showError(message) {
+        let errorDiv = document.getElementById('stepError');
+        if (!errorDiv) {
+            errorDiv = document.createElement('div');
+            errorDiv.id = 'stepError';
+            errorDiv.className = 'fixed top-4 right-4 bg-red-100 border border-red-300 text-red-700 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 z-50';
+            document.body.appendChild(errorDiv);
+        }
+        errorDiv.innerHTML = '<span class="material-symbols-outlined">error</span>' + message;
+        errorDiv.classList.remove('hidden');
+        setTimeout(() => errorDiv.classList.add('hidden'), 3000);
+    }
+    
+    function hideError() {
+        const errorDiv = document.getElementById('stepError');
+        if (errorDiv) errorDiv.classList.add('hidden');
+    }
+
+    function prevStep() {
+        if (currentStep > 1) {
+            currentStep--;
+            updateStepVisibility();
+            updateStepIndicators();
+        }
+    }
+
+    function goToStep(step) {
+        if (step <= currentStep || step === currentStep + 1) {
+            currentStep = step;
+            updateStepVisibility();
+            updateStepIndicators();
+        }
+    }
+
+    function updateStepVisibility() {
+        for (let i = 1; i <= 4; i++) {
+            const content = document.getElementById(`step${i}Content`);
+            if (content) {
+                content.classList.toggle('hidden', i !== currentStep);
+            }
+        }
+    }
+
+    function updateStepIndicators() {
+        for (let i = 1; i <= 4; i++) {
+            const indicator = document.getElementById(`step${i}Indicator`);
+            if (!indicator) continue;
+            
+            const circle = indicator.querySelector('div');
+            const label = indicator.querySelector('span');
+            
+            if (i < currentStep) {
+                // Completed
+                indicator.classList.remove('opacity-50');
+                circle.className = 'w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold ring-4 ring-white';
+                circle.innerHTML = '<span class="material-symbols-outlined text-lg">check</span>';
+                label.className = 'text-xs font-bold text-primary';
+            } else if (i === currentStep) {
+                // Active
+                indicator.classList.remove('opacity-50');
+                circle.className = 'w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold ring-4 ring-white shadow-lg shadow-primary/30';
+                circle.textContent = i;
+                label.className = 'text-xs font-bold text-gray-900';
+            } else {
+                // Pending
+                indicator.classList.add('opacity-50');
+                circle.className = 'w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold ring-4 ring-white';
+                circle.textContent = i;
+                label.className = 'text-xs font-medium text-gray-400';
+            }
+        }
+        
+        // Update progress line
+        const progress = ((currentStep - 1) / 3) * 100;
+        document.getElementById('progressLine').style.width = `${progress}%`;
+    }
+
+    // Update Summary
+    function updateSummary() {
+        // Service
+        if (selectedService) {
+            document.getElementById('summaryService').textContent = selectedService.name;
+            document.getElementById('summaryDuration').textContent = selectedService.duration + ' Dakika';
+            document.getElementById('summaryPrice').textContent = selectedService.price + '₺';
+        } else {
+            document.getElementById('summaryService').textContent = 'Seçilmedi';
+            document.getElementById('summaryDuration').textContent = '-';
+            document.getElementById('summaryPrice').textContent = '0₺';
+        }
+        
+        // Trainer
+        if (selectedTrainer) {
+            document.getElementById('summaryTrainer').textContent = selectedTrainer.name;
+            document.getElementById('summaryTrainerSpec').textContent = selectedTrainer.specialty;
+        } else {
+            document.getElementById('summaryTrainer').textContent = 'Seçilmedi';
+            document.getElementById('summaryTrainerSpec').textContent = '-';
+        }
+        
+        // Date & Time
+        if (selectedDate) {
+            document.getElementById('summaryDate').textContent = `${selectedDate.getDate()} ${months[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+        } else {
+            document.getElementById('summaryDate').textContent = 'Seçilmedi';
+        }
+        
+        if (selectedTime) {
+            document.getElementById('summaryTime').textContent = 'Saat: ' + selectedTime;
+        } else {
+            document.getElementById('summaryTime').textContent = '-';
+        }
+        
+        // Update status
+        const hasRequiredFields = selectedDate && selectedTime;
+        document.getElementById('summaryStatus').textContent = hasRequiredFields ? 'Hazır' : 'Onay Bekliyor';
+        document.getElementById('summaryStatus').className = hasRequiredFields 
+            ? 'text-xs bg-green-100 text-green-700 font-bold px-2 py-1 rounded-md'
+            : 'text-xs bg-yellow-100 text-yellow-700 font-bold px-2 py-1 rounded-md';
+    }
+</script>
+}

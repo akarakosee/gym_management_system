@@ -1,0 +1,385 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Antrenör Detayı";
+    ViewData["Subtitle"] = "Antrenör bilgileri ve hizmetleri";
+    
+    var trainer = ViewBag.Trainer as FitnessCenter.Web.Models.TrainerModel;
+    var specialties = trainer?.Specialties ?? new List<string>();
+    var initials = trainer != null && trainer.Name.Length >= 2 
+        ? trainer.Name.Substring(0, 1).ToUpper() + (trainer.Name.Contains(" ") 
+            ? trainer.Name.Split(' ').Last().Substring(0, 1).ToUpper() 
+            : trainer.Name.Substring(1, 1).ToUpper())
+        : "?";
+    var isActive = trainer?.Status == "Aktif";
+}
+
+<div class="flex flex-col gap-6">
+    <!-- Page Header with Back Button -->
+    <div class="flex items-center gap-4">
+        <a asp-controller="Admin" asp-action="Trainers" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Antrenör Detayı</h1>
+            <p class="text-gray-500 text-sm">Antrenör bilgileri ve hizmetleri</p>
+        </div>
+    </div>
+    
+    @if (trainer == null)
+    {
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
+            <span class="material-symbols-outlined text-6xl text-gray-300 mb-4">person_off</span>
+            <h2 class="text-xl font-bold text-gray-900 mb-2">Antrenör Bulunamadı</h2>
+            <p class="text-gray-500 mb-4">Aradığınız antrenör sistemde bulunamadı.</p>
+            <a asp-controller="Admin" asp-action="Trainers" class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">
+                <span class="material-symbols-outlined">arrow_back</span>
+                Antrenörlere Dön
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Column: Trainer Profile Card -->
+            <div class="lg:col-span-3 flex flex-col gap-6">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col items-center text-center">
+                    <!-- Avatar -->
+                    <div class="relative mb-6">
+                        <div class="size-32 rounded-full bg-primary/10 flex items-center justify-center text-primary text-4xl font-bold border-4 border-primary/20">
+                            @initials
+                        </div>
+                        @if (isActive)
+                        {
+                            <div class="absolute bottom-1 right-1 bg-green-500 rounded-full p-1.5 border-2 border-white" title="Aktif"></div>
+                        }
+                        else
+                        {
+                            <div class="absolute bottom-1 right-1 bg-gray-400 rounded-full p-1.5 border-2 border-white" title="Pasif"></div>
+                        }
+                    </div>
+                    <!-- Name & Title -->
+                    <h2 class="text-2xl font-bold text-gray-900 mb-1">@trainer.Name</h2>
+                    <p class="text-primary font-medium text-sm mb-4">Uzman Antrenör - @string.Join(" & ", specialties)</p>
+                    <!-- Expertise Tags -->
+                    <div class="flex flex-wrap justify-center gap-2 mb-6">
+                        @foreach (var specialty in specialties)
+                        {
+                            var badgeColor = specialty switch {
+                                "Yoga" => "orange",
+                                "Meditasyon" => "teal",
+                                "Fitness" => "primary",
+                                "Pilates" => "purple",
+                                "Pilates Reformer" => "pink",
+                                _ => "gray"
+                            };
+                            <span class="px-3 py-1 bg-@(badgeColor == "primary" ? "primary/10" : badgeColor + "-100") text-@(badgeColor == "primary" ? "primary" : badgeColor + "-700") rounded-full text-xs font-medium">@specialty</span>
+                        }
+                    </div>
+                    <!-- Contact Info -->
+                    <div class="text-left w-full mb-6 space-y-3">
+                        <h3 class="text-sm font-bold text-gray-900 mb-2 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-lg text-primary">contact_mail</span>
+                            İletişim
+                        </h3>
+                        <div class="flex items-center gap-3 text-sm">
+                            <span class="material-symbols-outlined text-gray-400 text-lg">mail</span>
+                            <span class="text-gray-600">@trainer.Email</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-sm">
+                            <span class="material-symbols-outlined text-gray-400 text-lg">phone</span>
+                            <span class="text-gray-600">@trainer.Phone</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(trainer.EmergencyPhone))
+                        {
+                            <div class="flex items-center gap-3 text-sm">
+                                <span class="material-symbols-outlined text-red-400 text-lg">emergency</span>
+                                <span class="text-gray-600">@trainer.EmergencyPhone <span class="text-xs text-red-500">(Acil)</span></span>
+                            </div>
+                        }
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="flex gap-3 w-full">
+                        <button onclick="showEditModal()" class="flex-1 h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-sm transition-colors">
+                            <span class="material-symbols-outlined text-lg">edit</span>
+                            Düzenle
+                        </button>
+                        <button onclick="showDeleteModal(@trainer.Id, '@trainer.Name.Replace("'", "\\'")')" class="flex-1 h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg bg-red-500 hover:bg-red-600 text-white font-medium text-sm transition-colors">
+                            <span class="material-symbols-outlined text-lg">delete</span>
+                            Sil
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column: Details -->
+            <div class="lg:col-span-9 flex flex-col gap-6">
+                <!-- Services Section -->
+                <section>
+                    <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">fitness_center</span>
+                        Verilen Hizmetler
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @{
+                            var allServices = new List<(string name, string icon, string price, string duration, string description)> {
+                                ("Personal Training", "fitness_center", "450₺", "60 dk", "Birebir özel antrenman"),
+                                ("Yoga Seansı", "self_improvement", "300₺", "45 dk", "Esneklik ve denge"),
+                                ("Pilates Reformer", "monitor_heart", "500₺", "50 dk", "Aletli pilates")
+                            };
+                        }
+                        @foreach (var service in allServices)
+                        {
+                            <div class="group bg-white p-5 rounded-lg border border-gray-200 hover:border-primary/50 hover:shadow-md transition-all">
+                                <div class="flex justify-between items-start mb-3">
+                                    <div class="bg-primary/10 p-2 rounded-lg text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                                        <span class="material-symbols-outlined">@service.icon</span>
+                                    </div>
+                                    <span class="text-sm font-semibold text-gray-900">@service.price</span>
+                                </div>
+                                <h3 class="font-bold text-gray-900 mb-1 group-hover:text-primary transition-colors">@service.name</h3>
+                                <div class="flex items-center gap-2 text-xs text-gray-500 mb-2">
+                                    <span class="material-symbols-outlined text-sm">schedule</span>
+                                    @service.duration
+                                </div>
+                                <p class="text-sm text-gray-600">@service.description</p>
+                            </div>
+                        }
+                    </div>
+                </section>
+                
+                <!-- Weekly Calendar Section -->
+                <section>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">calendar_month</span>
+                            Haftalık Program
+                        </h2>
+                        <span class="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-lg">@ViewBag.WeekStartDate.ToString("dd MMM") - @(((DateTime)ViewBag.WeekStartDate).AddDays(6).ToString("dd MMM yyyy"))</span>
+                    </div>
+                    
+                    @{
+                        var weekStart = (DateTime)ViewBag.WeekStartDate;
+                        var appointments = ViewBag.WeekAppointments as List<FitnessCenter.Web.Models.AppointmentModel> ?? new List<FitnessCenter.Web.Models.AppointmentModel>();
+                        var now = DateTime.Now;
+                        var today = DateTime.Today;
+                        var dayNames = new[] { "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar" };
+                        var timeSlots = new[] { "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00" };
+                    }
+                    
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+                        <table class="w-full min-w-[800px]">
+                            <!-- Header -->
+                            <thead>
+                                <tr class="bg-gray-50 border-b-2 border-gray-200">
+                                    <th class="p-3 text-left text-sm font-bold text-gray-500 w-20 border-r border-gray-200">Saat</th>
+                                    @for (int i = 0; i < 7; i++)
+                                    {
+                                        var dayDate = weekStart.AddDays(i);
+                                        var isToday = dayDate.Date == today;
+                                        <th class="p-3 text-center @(isToday ? "bg-cyan-100" : "") @(i < 6 ? "border-r border-gray-200" : "")">
+                                            <div class="text-xs font-bold @(isToday ? "text-cyan-700" : "text-gray-500") uppercase">@dayNames[i]</div>
+                                            <div class="text-lg font-bold @(isToday ? "text-cyan-800" : "text-gray-900") mt-1">@dayDate.Day</div>
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+                            <!-- Body -->
+                            <tbody>
+                                @foreach (var timeSlot in timeSlots)
+                                {
+                                    var slotTime = TimeSpan.Parse(timeSlot);
+                                    <tr class="border-b border-gray-100 last:border-b-0" style="height: 80px;">
+                                        <td class="p-3 border-r border-gray-200 align-top">
+                                            <span class="text-sm font-semibold text-gray-500">@timeSlot</span>
+                                        </td>
+                                        @for (int i = 0; i < 7; i++)
+                                        {
+                                            var dayDate = weekStart.AddDays(i);
+                                            var isToday = dayDate.Date == today;
+                                            var dateStr = dayDate.ToString("yyyy-MM-dd");
+                                            
+                                            // Find appointment that STARTS at this slot
+                                            var apt = appointments.FirstOrDefault(a => a.Date == dateStr && a.StartTime == timeSlot);
+                                            
+                                            // Check if this slot is COVERED by a previous appointment (skip rendering - rowspan handles it)
+                                            var coveredByPrevious = appointments.Any(a => {
+                                                if (a.Date != dateStr) return false;
+                                                var aptStart = TimeSpan.Parse(a.StartTime);
+                                                var aptEnd = aptStart.Add(TimeSpan.FromMinutes(a.Duration));
+                                                return aptStart < slotTime && slotTime < aptEnd;
+                                            });
+                                            
+                                            if (!coveredByPrevious)
+                                            {
+                                                var slotsSpanned = apt != null ? (int)Math.Ceiling(apt.Duration / 30.0) : 1;
+                                                <td class="p-1 @(isToday ? "bg-cyan-50/30" : "") @(i < 6 ? "border-r border-gray-100" : "") align-top relative"
+                                                    @(apt != null && slotsSpanned > 1 ? $"rowspan=\"{slotsSpanned}\"" : "")>
+                                                    @if (apt != null)
+                                                    {
+                                                        var aptStartTime = TimeSpan.Parse(apt.StartTime);
+                                                        var aptEndDateTime = dayDate.Add(aptStartTime).AddMinutes(apt.Duration);
+                                                        var isPast = aptEndDateTime < now;
+                                                        var heightPx = slotsSpanned * 80 - 8;
+                                                        
+                                                        <div class="rounded-lg p-2 @(isPast ? "bg-gray-100 opacity-50" : "bg-orange-100 border border-orange-300")" 
+                                                             style="min-height: @(heightPx)px; height: @(heightPx)px;">
+                                                            <div class="@(isPast ? "text-gray-400 line-through" : "text-orange-800") font-bold text-sm truncate">@apt.MemberName</div>
+                                                            <div class="@(isPast ? "text-gray-400 line-through" : "text-orange-600") text-xs truncate mt-1">@apt.Service</div>
+                                                            <div class="@(isPast ? "text-gray-400" : "text-orange-500") text-xs mt-1">@apt.StartTime - @apt.EndTime</div>
+                                                        </div>
+                                                    }
+                                                </td>
+                                            }
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Legend -->
+                    <div class="flex flex-wrap gap-4 mt-4 text-sm">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded bg-orange-100 border border-orange-300"></div>
+                            <span class="text-gray-600">Aktif Randevu</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded bg-gray-100 opacity-50"></div>
+                            <span class="text-gray-600">Geçmiş (üstü çizili)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded bg-cyan-50 border border-cyan-200"></div>
+                            <span class="text-gray-600">Bugün</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeEditModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">edit</span>
+                    Antrenör Bilgilerini Düzenle
+                </h3>
+            </div>
+            <form id="editForm" method="post" action="/Admin/UpdateTrainer">
+                <input type="hidden" name="Id" value="@trainer?.Id" />
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Ad Soyad</label>
+                        <input type="text" name="Name" value="@trainer?.Name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">E-posta</label>
+                        <input type="email" name="Email" value="@trainer?.Email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Telefon</label>
+                        <input type="text" name="Phone" value="@trainer?.Phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Acil Durum Telefonu</label>
+                        <input type="text" name="EmergencyPhone" value="@trainer?.EmergencyPhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Durum</label>
+                        <select name="Status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
+                            @if (trainer?.Status == "Aktif")
+                            {
+                                <option value="Aktif" selected>Aktif</option>
+                                <option value="Pasif">Pasif</option>
+                            }
+                            else
+                            {
+                                <option value="Aktif">Aktif</option>
+                                <option value="Pasif" selected>Pasif</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="px-6 pb-6 flex gap-3">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                        İptal
+                    </button>
+                    <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-primary text-white font-semibold hover:bg-primary/90 transition-colors">
+                        Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div class="p-6 text-center">
+                <div class="mx-auto w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-red-600 text-3xl">warning</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Antrenör Silinsin mi?</h3>
+                <p id="deleteModalMessage" class="text-gray-500">Bu antrenörü silmek istediğinize emin misiniz?</p>
+            </div>
+            <div class="px-6 pb-6 flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 py-3 px-4 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <form id="deleteForm" method="post" class="flex-1">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">
+                        Evet, Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function showEditModal() {
+        const modal = document.getElementById('editModal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeEditModal() {
+        const modal = document.getElementById('editModal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    function showDeleteModal(trainerId, trainerName) {
+        const modal = document.getElementById('deleteModal');
+        const message = document.getElementById('deleteModalMessage');
+        const form = document.getElementById('deleteForm');
+        
+        message.innerHTML = `<strong>${trainerName}</strong> adlı antrenörü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`;
+        form.action = `/Admin/DeleteTrainer/${trainerId}`;
+        
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeDeleteModal() {
+        const modal = document.getElementById('deleteModal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeEditModal();
+            closeDeleteModal();
+        }
+    });
+</script>
+}

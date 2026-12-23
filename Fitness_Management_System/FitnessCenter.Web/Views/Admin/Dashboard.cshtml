@@ -1,0 +1,178 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = "Genel bakış ve istatistikler";
+    
+    // Status Türkçe çeviri helper
+    string GetStatusTr(string status) => status switch {
+        "Pending" => "Beklemede",
+        "Approved" => "Onaylı",
+        "Cancelled" => "İptal",
+        "Rejected" => "Reddedildi",
+        "Completed" => "Tamamlandı",
+        _ => status
+    };
+}
+
+<div class="max-w-[1140px] mx-auto flex flex-col gap-8 pb-10">
+    <!-- Summary Cards (Stats) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1 -->
+        <a asp-controller="Admin" asp-action="Members" class="bg-white dark:bg-[#2A2A2A] p-6 rounded-xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 group block cursor-pointer">
+            <div class="flex justify-between items-start mb-4">
+                <div class="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+                    <span class="material-symbols-outlined filled">group</span>
+                </div>
+                <span class="text-xs font-bold text-green-600 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-full">+5%</span>
+            </div>
+            <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Toplam Üye</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">@(ViewBag.TotalMembers ?? 0)</h3>
+        </a>
+        <!-- Card 2 -->
+        <a asp-controller="Admin" asp-action="Appointments" class="bg-white dark:bg-[#2A2A2A] p-6 rounded-xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 group block cursor-pointer">
+            <div class="flex justify-between items-start mb-4">
+                <div class="p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">
+                    <span class="material-symbols-outlined filled">calendar_month</span>
+                </div>
+                <span class="text-xs font-bold text-green-600 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-full">+12%</span>
+            </div>
+            <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Toplam Randevu</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">@(ViewBag.TotalAppointments ?? 0)</h3>
+        </a>
+        <!-- Card 3 -->
+        <a asp-controller="Admin" asp-action="Trainers" class="bg-white dark:bg-[#2A2A2A] p-6 rounded-xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 group block cursor-pointer">
+            <div class="flex justify-between items-start mb-4">
+                <div class="p-3 rounded-lg bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400">
+                    <span class="material-symbols-outlined filled">sports_gymnastics</span>
+                </div>
+                <span class="text-xs font-bold text-gray-500 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full">Aktif</span>
+            </div>
+            <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Aktif Antrenör</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">@(ViewBag.ActiveTrainers ?? 0)</h3>
+        </a>
+        <!-- Card 4 -->
+        <a asp-controller="Admin" asp-action="Appointments" class="bg-white dark:bg-[#2A2A2A] p-6 rounded-xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-100 dark:border-gray-700 group block cursor-pointer">
+            <div class="flex justify-between items-start mb-4">
+                <div class="p-3 rounded-lg bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-400">
+                    <span class="material-symbols-outlined filled">today</span>
+                </div>
+                <span class="text-xs font-bold text-yellow-600 bg-yellow-50 dark:bg-yellow-900/20 px-2 py-1 rounded-full">@(ViewBag.PendingAppointments ?? 0) Bekliyor</span>
+            </div>
+            <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">Günlük Randevu</p>
+            <h3 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">@(ViewBag.TodayAppointments ?? 0)</h3>
+        </a>
+    </div>
+    
+    <!-- Main Section: Chart & Activity -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart Section (2 cols wide) -->
+        <div class="lg:col-span-2 bg-white dark:bg-[#2A2A2A] p-6 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col h-full">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Haftalık Randevu Grafiği</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Son 7 günlük performans</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Toplam</p>
+                    <p class="text-2xl font-bold text-primary">@(ViewBag.TotalAppointments ?? 0)</p>
+                </div>
+            </div>
+            <!-- Chart Visual Placeholder -->
+            <div class="flex-1 flex items-end justify-between gap-2 sm:gap-4 px-2 pt-10 min-h-[250px]">
+                <!-- Bar 1 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[40%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[60%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Pzt</span>
+                </div>
+                <!-- Bar 2 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[55%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[80%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Sal</span>
+                </div>
+                <!-- Bar 3 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[35%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[70%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Çar</span>
+                </div>
+                <!-- Bar 4 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[65%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[90%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Per</span>
+                </div>
+                <!-- Bar 5 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[45%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[50%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Cum</span>
+                </div>
+                <!-- Bar 6 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[75%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[85%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Cmt</span>
+                </div>
+                <!-- Bar 7 -->
+                <div class="group flex flex-col items-center gap-2 flex-1 h-full justify-end cursor-pointer">
+                    <div class="relative w-full max-w-[40px] bg-primary/10 dark:bg-primary/20 rounded-t-lg group-hover:bg-primary/20 transition-all h-[25%]">
+                        <div class="absolute bottom-0 w-full bg-primary rounded-t-lg transition-all duration-500 h-[40%]"></div>
+                    </div>
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Paz</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Activity Section (1 col wide) -->
+        <div class="bg-white dark:bg-[#2A2A2A] rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col h-full">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Son Aktiviteler</h3>
+                <a asp-controller="Admin" asp-action="Appointments" class="text-primary text-sm font-medium hover:underline">Tümünü Gör</a>
+            </div>
+            <div class="flex-1 overflow-y-auto p-2">
+                <div class="flex flex-col gap-1">
+                    @if (ViewBag.RecentAppointments != null)
+                    {
+                        foreach (var apt in ViewBag.RecentAppointments)
+                        {
+                            <div class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer group">
+                                <div class="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                                    @(apt.MemberName?.Length > 0 ? apt.MemberName[0].ToString().ToUpper() : "?")
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">@apt.MemberName</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">@apt.Service</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    @{
+                                        var statusClass = apt.Status == "Pending" ? "bg-yellow-100 text-yellow-800" :
+                                                         apt.Status == "Approved" ? "bg-green-100 text-green-800" :
+                                                         apt.Status == "Cancelled" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800";
+                                    }
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium @statusClass">
+                                        @GetStatusTr(apt.Status)
+                                    </span>
+                                    <p class="text-[10px] text-gray-400 mt-1">@apt.Date</p>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="p-4 text-center text-gray-500 text-sm">
+                            Henüz aktivite yok.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
